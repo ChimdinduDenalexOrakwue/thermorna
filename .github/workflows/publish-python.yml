@@ -1,0 +1,110 @@
+name: Publish thermorna (Python) to PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: Target repository (pypi or testpypi)
+        required: false
+        default: testpypi
+        type: choice
+        options:
+          - testpypi
+          - pypi
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv python install ${{ matrix.python-version }}
+      - name: Run unit & physics test suite against published thermorna-rs
+        env:
+          RAYON_NUM_THREADS: "4"
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ inputs.repository }}" = "testpypi" ]; then
+            EXTRA_ARGS="--extra-index-url https://test.pypi.org/simple/ --index-strategy unsafe-best-match"
+          fi
+          uv run --isolated --no-project --no-cache --python ${{ matrix.python-version }} \
+            $EXTRA_ARGS --with-editable . --with pytest \
+            pytest -v tests/test_thermorna.py
+
+  build:
+    name: Build sdist and wheel
+    runs-on: ubuntu-latest
+    needs: [test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Build distributions with uv
+        run: uv build
+      - name: Smoke-test wheel installation and Turner-2004 Rust engine
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ inputs.repository }}" = "testpypi" ]; then
+            EXTRA_ARGS="--extra-index-url https://test.pypi.org/simple/ --index-strategy unsafe-best-match"
+          fi
+          uv run --isolated --no-project --no-cache --python 3.12 \
+            $EXTRA_ARGS --with dist/*.whl \
+            python -c "
+          import thermorna, thermorna_rs
+          from thermorna.features import assign_bprna_loop_types
+          r = thermorna_rs.fold_partition_py('GGAAACGCUUCGGCGUUUGGAAACGCUUCGGCGAAA', 37.0, 0, 1e-4, True)
+          assert r['max_conservation_error'] < 1e-11
+          assert assign_bprna_loop_types('..((...))..') == 'EESSHHHSSEE'
+          print(f'thermorna {thermorna.__version__} ok: dG_ens={r[\"ensemble_dg\"]:.4f}, aup={r[\"aup\"]:.4f}')
+          "
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+
+  publish-pypi:
+    name: Publish to PyPI (OIDC Trusted Publishing)
+    runs-on: ubuntu-latest
+    needs: [build]
+    if: github.event_name == 'release' || inputs.repository == 'pypi'
+    environment:
+      name: pypi
+      url: https://pypi.org/p/thermorna
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish-testpypi:
+    name: Publish to TestPyPI (OIDC Trusted Publishing)
+    runs-on: ubuntu-latest
+    needs: [build]
+    if: github.event_name == 'workflow_dispatch' && inputs.repository == 'testpypi'
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/thermorna
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/

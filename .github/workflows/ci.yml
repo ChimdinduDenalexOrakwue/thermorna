@@ -50,11 +50,13 @@ jobs:
           RAYON_NUM_THREADS: "4"
         run: |
           uv run --isolated --no-project --python 3.12 \
+            --find-links rust/dist \
             --with-editable . --with rust/dist/*.whl --with pytest \
             pytest -v tests/test_thermorna.py
       - name: Cross-version ABI3 smoke test on Python 3.10
         run: |
           uv run --isolated --no-project --python 3.10 \
+            --find-links rust/dist \
             --with-editable . --with rust/dist/*.whl \
             python -c "
           import thermorna_rs
