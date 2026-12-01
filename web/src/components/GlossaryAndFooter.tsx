@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { GLOSSARY_ITEMS } from '../data/verifiedData.ts';
-import { BookIcon, GitHubIcon, XLogoIcon } from './Icons.tsx';
+import { BookIcon, DocIcon, GitHubIcon, XLogoIcon } from './Icons.tsx';
+
+export const PAPER_URL = 'https://doi.org/10.5281/zenodo.24733470';
 
 export function GlossaryAndFooter() {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
@@ -44,6 +46,16 @@ export function GlossaryAndFooter() {
       <footer className="site-footer">
         <div className="container">
           <div className="footer-ants-row">
+            <a
+              href={PAPER_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="footer-icon-link"
+            >
+              <DocIcon />
+              <span>Paper (Zenodo)</span>
+            </a>
+            <span className="footer-vrule" aria-hidden="true" />
             <a
               href="https://github.com/ChimdinduDenalexOrakwue/thermorna"
               target="_blank"

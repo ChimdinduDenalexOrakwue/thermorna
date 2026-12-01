@@ -97,6 +97,17 @@ export function CheckIcon() {
   );
 }
 
+export function DocIcon({ color = 'currentColor' }: { color?: string }) {
+  return (
+    <svg width="14.5" height="14.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="2.5" y="1.75" width="11" height="12.5" rx="1" stroke={color} strokeWidth="1.2" />
+      <line x1="5" y1="5.5" x2="11" y2="5.5" stroke={color} strokeWidth="1.2" />
+      <line x1="5" y1="8.2" x2="11" y2="8.2" stroke={color} strokeWidth="1.2" />
+      <line x1="5" y1="10.9" x2="9" y2="10.9" stroke={color} strokeWidth="1.2" />
+    </svg>
+  );
+}
+
 export function BookIcon() {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">

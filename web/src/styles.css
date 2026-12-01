@@ -279,7 +279,8 @@ textarea {
 
 .hero-actions {
   align-items: center;
-  gap: 22px;
+  flex-wrap: wrap;
+  gap: 14px 22px;
 }
 
 .hero-text-link {

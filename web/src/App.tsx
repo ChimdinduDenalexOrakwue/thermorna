@@ -16,7 +16,7 @@ import {
   FullStrandUnfoldingMap,
   type UnfoldingSeries,
 } from './components/FullStrandUnfoldingMap.tsx';
-import { GlossaryAndFooter } from './components/GlossaryAndFooter.tsx';
+import { GlossaryAndFooter, PAPER_URL } from './components/GlossaryAndFooter.tsx';
 import {
   GitHubIcon,
   HeroDiagramDesktop,
@@ -249,6 +249,14 @@ export default function App() {
               >
                 Rust &amp; Python
               </a>
+              <a
+                href={PAPER_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="nav-link"
+              >
+                Paper
+              </a>
             </nav>
           </div>
 
@@ -265,6 +273,14 @@ export default function App() {
           </div>
 
           <div className="mobile-header-links">
+            <a
+              href={PAPER_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="header-ext"
+            >
+              <span>Paper</span>
+            </a>
             <a
               href="https://github.com/ChimdinduDenalexOrakwue/thermorna"
               target="_blank"
@@ -313,6 +329,14 @@ export default function App() {
                     }}
                   >
                     Design stable codons →
+                  </a>
+                  <a
+                    href={PAPER_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hero-text-link"
+                  >
+                    Read the paper ↗
                   </a>
                 </div>
               </div>

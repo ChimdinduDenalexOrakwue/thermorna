@@ -1,6 +1,7 @@
 # ThermoRNA
 
 [![Web App](https://img.shields.io/badge/web-thermorna.com-C84B31)](https://thermorna.com)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24733470.svg)](https://doi.org/10.5281/zenodo.24733470)
 [![PyPI](https://img.shields.io/pypi/v/thermorna?color=2457C5)](https://pypi.org/project/thermorna/)
 [![Rust Engine](https://img.shields.io/pypi/v/thermorna-rs?label=thermorna-rs&color=C84B31)](https://pypi.org/project/thermorna-rs/)
 [![CI](https://github.com/ChimdinduDenalexOrakwue/thermorna/actions/workflows/ci.yml/badge.svg)](https://github.com/ChimdinduDenalexOrakwue/thermorna/actions/workflows/ci.yml)
@@ -114,10 +115,33 @@ RAYON_NUM_THREADS=4 uv run pytest -v tests/test_thermorna.py
 
 - **Verified data & figures:** [`results/vienna_parity_benchmark.json`](results/vienna_parity_benchmark.json), [`results/ood_benchmarks.json`](results/ood_benchmarks.json), [`results/cross_dataset_zero_shot.json`](results/cross_dataset_zero_shot.json), [`results/pareto_therapeutic_designs.json`](results/pareto_therapeutic_designs.json), [`results/figures/`](results/figures/), and SHA-256 dataset manifest [`data/splits/dataset_manifest.json`](data/splits/dataset_manifest.json).
 - **Source layout:** [`rust/`](rust/) (zero-`unsafe` Turner-2004 engine & Pareto codon designer), [`src/thermorna/`](src/thermorna/) (data splits, features, neural models, 5,000-bootstrap metrics), [`scripts/`](scripts/) (reproducible benchmark runners), [`web/`](web/) (client-side workbench powering **[thermorna.com](https://thermorna.com)**), and [`verify_thermorna.py`](verify_thermorna.py).
+- **Preprint (Zenodo):** [DOI: 10.5281/zenodo.24733470](https://doi.org/10.5281/zenodo.24733470) ([Zenodo Record 24733470](https://zenodo.org/records/24733470)).
 
 ### Sister Projects
 - **[ThermoIDP](https://github.com/ChimdinduDenalexOrakwue/thermoidp)** ([thermoidp.com](https://thermoidp.com) · [DOI: 10.5281/zenodo.24708775](https://doi.org/10.5281/zenodo.24708775)) — First-principles disordered-protein clumping & disorder-gated pLM fusion.
 - **[ThermoAb](https://github.com/ChimdinduDenalexOrakwue/thermoab)** ([thermoab.dev](https://thermoab.dev) · [DOI: 10.5281/zenodo.24727881](https://doi.org/10.5281/zenodo.24727881)) — Signed 3D axial electrostatics & physics-gated antibody developability.
-- **[OpenADMET-PhysNet](https://github.com/ChimdinduDenalexOrakwue/openadmet-physics)** — Zero-leakage (`0/0/0` InChIKey-14) physics-grounded small-molecule drug safety and metabolism.
+- **[OpenADMET-PhysNet](https://github.com/ChimdinduDenalexOrakwue/openadmet-physics)** ([DOI: 10.5281/zenodo.24733474](https://doi.org/10.5281/zenodo.24733474)) — Zero-leakage (`0/0/0` InChIKey-14) physics-grounded small-molecule drug safety and metabolism.
+
+---
+
+## Citation & License
+
+If you use ThermoRNA, its pure-Rust Turner-2004 partition-function engine, or Pareto-optimal therapeutic mRNA designs, please cite the Zenodo preprint:
+
+> Chimdindu Denalex Orakwue (2026). *Exact Multi-Temperature RNA Partition-Function Biophysics, Loop-Hydrolysis Modeling, and Pareto-Optimal Therapeutic mRNA Codon Design*. Zenodo. https://doi.org/10.5281/zenodo.24733470
+
+```bibtex
+@misc{orakwue_2026_24733470,
+  author       = {Orakwue, Chimdindu Denalex},
+  title        = {Exact Multi-Temperature RNA Partition-Function Biophysics,
+                  Loop-Hydrolysis Modeling, and Pareto-Optimal Therapeutic
+                  mRNA Codon Design},
+  month        = dec,
+  year         = 2026,
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.24733470},
+  url          = {https://doi.org/10.5281/zenodo.24733470}
+}
+```
 
 **Author:** Chimdindu Denalex Orakwue ([ORCID: 0009-0003-9851-042X](https://orcid.org/0009-0003-9851-042X)) · **License:** [MIT](LICENSE)
