@@ -1,0 +1,94 @@
+{
+  "provenance_sha256": {
+    "RYOS_FULL_23Jul2021.json.zip": {
+      "sha256": "df1a903afb0feaaddc8a43a9abf9a0a82c309b5106e17e764f0b757aeaf01852",
+      "bytes": 10419846
+    },
+    "Kaggle_RYOS_trainset.csv": {
+      "sha256": "04c60d9e3b1232cc49e43d8b3911fc783f3a816b1a6f87e6b4affc13e6707411",
+      "bytes": 16107094
+    },
+    "persist_constructs.tsv": {
+      "sha256": "7e0fc06593b2fc602d33a373b5fb1af9547991318b479351c7342eb4701049a4",
+      "bytes": 769465
+    },
+    "233x_sequences_degdata_081120.csv": {
+      "sha256": "fadf8059e7c08507f988094a95694365cdc58d25a2e3af304a82d789c31c3526",
+      "bytes": 255018
+    },
+    "collated_predictions_all_models_233x.csv": {
+      "sha256": "d9939246219660887e31c9a8504cdf07eee293c62c54d97e423f404bc4201f4b",
+      "bytes": 318837
+    },
+    "ribonanza_2a3_dms_1000seqs.csv": {
+      "sha256": "ef17c183208ac3f95a52eba4acc3a49d9c7d5a3c604de48081b741a9165546ba",
+      "bytes": 3287665
+    },
+    "DegScore2.1_coeffs.txt": {
+      "sha256": "a212b8ca949735031e4dbacd040d7da82355e5ffbfebcb73b41cd94038a20857",
+      "bytes": 3060
+    },
+    "rna_turner2004.par": {
+      "sha256": "2a43345a495850cfd2e0a78c57c6e02085e6df3c53496fe3289dc294d21732ad",
+      "bytes": 381610
+    },
+    "codon_usage_freq_table_human.csv": {
+      "sha256": "e6c4a49036fe21f3266e7e53130011bd7725c62ebeabbe442f7f8f1cdf5890c4",
+      "bytes": 765
+    },
+    "covid_spike.fasta": {
+      "sha256": "2aa6ffe6d3d18ac2b6faaa59c15c4df690d8ef353f4e119c232d789497e82871",
+      "bytes": 1287
+    },
+    "firefly_luciferase_P08659.fasta": {
+      "sha256": "ffd1bfd18a5c1a2d8932e360c06981e597a0c9d6bb5ccc27cdc5661f655f5337",
+      "bytes": 646
+    },
+    "human_epo_P01588.fasta": {
+      "sha256": "eeaac2a4643c6a723d8276a271a1e1a03ded746b5fa8aacaf181aa013fc0c0ed",
+      "bytes": 274
+    },
+    "vzv_ge_P09259.fasta": {
+      "sha256": "5ade99cb4405395d2c460f68bea416c1a050232d290cabb2f92033022ad926b0",
+      "bytes": 743
+    }
+  },
+  "openvaccine_107_cluster_ood": {
+    "total_sequences": 1589,
+    "num_clusters": 268,
+    "largest_cluster_size": 793,
+    "median_cluster_size": 1.0,
+    "split_counts": {
+      "train": 1112,
+      "val": 239,
+      "test": 238
+    },
+    "thresholds": {
+      "identity_threshold": 0.5,
+      "jaccard_k6_threshold": 0.25,
+      "shared_exact_kmer": 18
+    },
+    "train_vs_test_leakage_audit": {
+      "max_positional_identity": 0.4861,
+      "max_6mer_jaccard": 0.1927,
+      "shared_18mer_sequences": 0
+    },
+    "train_vs_val_leakage_audit": {
+      "max_positional_identity": 0.4861,
+      "max_6mer_jaccard": 0.202,
+      "shared_18mer_sequences": 0
+    },
+    "val_vs_test_leakage_audit": {
+      "max_positional_identity": 0.4861,
+      "max_6mer_jaccard": 0.1368,
+      "shared_18mer_sequences": 0
+    }
+  },
+  "openvaccine_130_length_round_ood": {
+    "n_107": 1589,
+    "n_130": 1172,
+    "k": 20,
+    "n_130_with_shared_20mer": 46,
+    "n_130_strict_zero_20mer_overlap": 1126
+  }
+}

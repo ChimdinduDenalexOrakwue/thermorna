@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thermorna"
+version = "0.1.0"
+description = "Pure-Rust Turner-2004 7-state RNA partition-function engine, cold-chain hydrolysis model, and Pareto mRNA codon designer."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Chimdindu Denalex Orakwue" },
+]
+keywords = [
+    "mrna",
+    "rna-folding",
+    "biophysics",
+    "rust",
+    "python",
+    "bioinformatics",
+    "therapeutics",
+    "codon-optimization",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+]
+
+[project.optional-dependencies]
+ml = ["torch>=2.1", "matplotlib>=3.8"]
+vienna = ["ViennaRNA>=2.6"]
+dev = ["pytest>=8.0", "maturin>=1.7,<2.0"]
+
+[project.urls]
+Homepage = "https://github.com/ChimdinduDenalexOrakwue/thermorna"
+Repository = "https://github.com/ChimdinduDenalexOrakwue/thermorna"
+Issues = "https://github.com/ChimdinduDenalexOrakwue/thermorna/issues"
+ThermoIDP = "https://github.com/ChimdinduDenalexOrakwue/thermoidp"
+ThermoAb = "https://github.com/ChimdinduDenalexOrakwue/thermoab"
+"ThermoIDP DOI" = "https://doi.org/10.5281/zenodo.24708775"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,36 @@
+[package]
+name = "thermorna_rs"
+version = "0.1.0"
+edition = "2021"
+description = "Exact Turner-2004 multi-temperature RNA partition function, 7-state loop-context decomposition, and Pareto mRNA codon designer"
+license = "MIT"
+authors = ["Chimdindu Denalex Orakwue"]
+homepage = "https://github.com/ChimdinduDenalexOrakwue/thermorna"
+repository = "https://github.com/ChimdinduDenalexOrakwue/thermorna"
+keywords = ["mrna", "rna-folding", "biophysics", "bioinformatics", "therapeutics"]
+categories = ["science"]
+exclude = ["dist/*", "target/*", ".github/*"]
+
+[lib]
+name = "thermorna_rs"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "thermorna-cli"
+path = "src/main.rs"
+
+[features]
+default = []
+python = ["dep:pyo3"]
+extension-module = ["python", "pyo3/extension-module"]
+abi3-py39 = ["python", "pyo3/abi3-py39"]
+
+[dependencies]
+pyo3 = { version = "0.23", features = ["extension-module"], optional = true }
+rayon = "1.10"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

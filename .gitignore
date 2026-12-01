@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+*.egg-info/
+dist/
+build/
+rust/target/
+rust/dist/
+data/raw/
+data/cache/
+results/checkpoints/*.pt
+results/ood_predictions.npz

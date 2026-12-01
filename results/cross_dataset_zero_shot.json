@@ -1,0 +1,552 @@
+{
+  "persist_233_zero_shot": {
+    "n_total_pcr": 193,
+    "n_nluc_eterna": 69,
+    "rust_banded_193_sec": 93.829,
+    "max_conservation_error": 2.371e-13,
+    "in_solution_kdeg_pcr_sup": {
+      "ViennaRNA SUP (Published)": {
+        "vs_kdeg_in_solution": {
+          "n": 193,
+          "spearman_rho": 0.575339858981892,
+          "spearman_ci95": [
+            0.44499667133369014,
+            0.691122169152267
+          ],
+          "pearson_r": 0.6598991670831462,
+          "pearson_ci95": [
+            0.5223501071895728,
+            0.77160462602182
+          ]
+        }
+      },
+      "EternaFold SUP (Published)": {
+        "vs_kdeg_in_solution": {
+          "n": 193,
+          "spearman_rho": 0.5567711393622136,
+          "spearman_ci95": [
+            0.42375361364854885,
+            0.6762228030608721
+          ],
+          "pearson_r": 0.6778180730501675,
+          "pearson_ci95": [
+            0.5480971114002398,
+            0.7858574209928811
+          ]
+        }
+      },
+      "DegScore 2.1 SUP (Published)": {
+        "vs_kdeg_in_solution": {
+          "n": 193,
+          "spearman_rho": 0.5620295064823693,
+          "spearman_ci95": [
+            0.43277805166832184,
+            0.6752412309009522
+          ],
+          "pearson_r": 0.7197516402903459,
+          "pearson_ci95": [
+            0.5996748492553705,
+            0.8167763853597062
+          ]
+        }
+      },
+      "Nullrecurrent SUP (Kaggle #1, Published)": {
+        "vs_kdeg_in_solution": {
+          "n": 193,
+          "spearman_rho": 0.5289464371561348,
+          "spearman_ci95": [
+            0.3933162273485118,
+            0.6494156597688738
+          ],
+          "pearson_r": 0.7595706585777476,
+          "pearson_ci95": [
+            0.6683740624020882,
+            0.8295121780493566
+          ]
+        }
+      },
+      "Kazuki2 SUP (Kaggle #2, Published)": {
+        "vs_kdeg_in_solution": {
+          "n": 193,
+          "spearman_rho": 0.5365815795096415,
+          "spearman_ci95": [
+            0.40287379657537536,
+            0.654413779704283
+          ],
+          "pearson_r": 0.7366528893373574,
+          "pearson_ci95": [
+            0.6218197639517696,
+            0.8297761637241539
+          ]
+        }
+      },
+      "ThermoRNA-Rust 37C SUP (0-Param, W=200)": {
+        "vs_kdeg_in_solution": {
+          "n": 193,
+          "spearman_rho": 0.5040078654986379,
+          "spearman_ci95": [
+            0.3612765574793809,
+            0.6311722615439314
+          ],
+          "pearson_r": 0.6680522613731972,
+          "pearson_ci95": [
+            0.5324739479345806,
+            0.7714375692611304
+          ]
+        }
+      },
+      "ThermoRNA-Mechanistic SUP (Fixed A Priori, Zero-Training)": {
+        "vs_kdeg_in_solution": {
+          "n": 193,
+          "spearman_rho": 0.5656448640564072,
+          "spearman_ci95": [
+            0.4348464249585417,
+            0.6815715486868464
+          ],
+          "pearson_r": 0.7282514401180191,
+          "pearson_ci95": [
+            0.6159860559313146,
+            0.8108426023464305
+          ]
+        }
+      },
+      "ThermoRNA-Physics Ridge SUP (Zero-Shot)": {
+        "vs_kdeg_in_solution": {
+          "n": 193,
+          "spearman_rho": 0.6045984455958548,
+          "spearman_ci95": [
+            0.48022560850741336,
+            0.7093274081666426
+          ],
+          "pearson_r": 0.7738552137640118,
+          "pearson_ci95": [
+            0.69315216521394,
+            0.8375240171304665
+          ]
+        }
+      },
+      "ThermoRNA-Hybrid SUP (Zero-Shot deg_Mg_pH10)": {
+        "vs_kdeg_in_solution": {
+          "n": 193,
+          "spearman_rho": 0.5256363175044068,
+          "spearman_ci95": [
+            0.38697647603397745,
+            0.6437901552020462
+          ],
+          "pearson_r": 0.7575769782291648,
+          "pearson_ci95": [
+            0.6604394825632446,
+            0.8297465818372156
+          ]
+        }
+      },
+      "ThermoRNA-Hybrid SUP (Zero-Shot deg_Mg_50C)": {
+        "vs_kdeg_in_solution": {
+          "n": 193,
+          "spearman_rho": 0.5978246354361413,
+          "spearman_ci95": [
+            0.4708889620105794,
+            0.7071465481783619
+          ],
+          "pearson_r": 0.7651878028490648,
+          "pearson_ci95": [
+            0.6680774109378869,
+            0.8382125983056864
+          ]
+        }
+      }
+    },
+    "in_solution_kdeg_norm_pcr_aup": {
+      "ViennaRNA AUP (Published)": {
+        "n": 193,
+        "spearman_rho": 0.23864744137599486,
+        "spearman_ci95": [
+          0.08752545541572691,
+          0.38205080850422746
+        ],
+        "pearson_r": 0.26857740555350956,
+        "pearson_ci95": [
+          0.12246349242618595,
+          0.4305056977711749
+        ]
+      },
+      "EternaFold AUP (Published)": {
+        "n": 193,
+        "spearman_rho": 0.2983948507024197,
+        "spearman_ci95": [
+          0.1512256405278985,
+          0.4401380990649715
+        ],
+        "pearson_r": 0.3111345469512607,
+        "pearson_ci95": [
+          0.16327237467861835,
+          0.47452092050201017
+        ]
+      },
+      "DegScore 2.1 AUP (Published)": {
+        "n": 193,
+        "spearman_rho": 0.3497262012966282,
+        "spearman_ci95": [
+          0.20445850489531558,
+          0.4858640858634207
+        ],
+        "pearson_r": 0.3053848327820504,
+        "pearson_ci95": [
+          0.1819057775603212,
+          0.54265634616846
+        ]
+      },
+      "Nullrecurrent AUP (Kaggle #1, Published)": {
+        "n": 193,
+        "spearman_rho": 0.3910314619945516,
+        "spearman_ci95": [
+          0.25037577043743475,
+          0.524453584863057
+        ],
+        "pearson_r": 0.4709302100146062,
+        "pearson_ci95": [
+          0.32633743127532855,
+          0.6044885311721288
+        ]
+      },
+      "Kazuki2 AUP (Kaggle #2, Published)": {
+        "n": 193,
+        "spearman_rho": 0.4588730569948186,
+        "spearman_ci95": [
+          0.327627158848341,
+          0.5844353619318771
+        ],
+        "pearson_r": 0.36174561343645073,
+        "pearson_ci95": [
+          0.22296898863775497,
+          0.6312655432581232
+        ]
+      },
+      "ThermoRNA-Rust 37C AUP (0-Param, W=200)": {
+        "n": 193,
+        "spearman_rho": 0.09462635542973132,
+        "spearman_ci95": [
+          -0.06487496653659326,
+          0.24253892964478338
+        ],
+        "pearson_r": 0.22702180559756835,
+        "pearson_ci95": [
+          0.05923879516048025,
+          0.38687244788890157
+        ]
+      },
+      "ThermoRNA-Mechanistic AUP (Fixed A Priori, Zero-Training)": {
+        "n": 193,
+        "spearman_rho": 0.23162992094439397,
+        "spearman_ci95": [
+          0.08260351330520924,
+          0.3745347152058138
+        ],
+        "pearson_r": 0.33567230991506186,
+        "pearson_ci95": [
+          0.17697122976083046,
+          0.485887414705444
+        ]
+      },
+      "ThermoRNA-Physics Ridge AUP (Zero-Shot)": {
+        "n": 193,
+        "spearman_rho": 0.37471789701404834,
+        "spearman_ci95": [
+          0.233459800526778,
+          0.5061480778035321
+        ],
+        "pearson_r": 0.4605192813835717,
+        "pearson_ci95": [
+          0.3337186150238043,
+          0.5834306372283834
+        ]
+      },
+      "ThermoRNA-Hybrid AUP (Zero-Shot deg_Mg_pH10)": {
+        "n": 193,
+        "spearman_rho": 0.45069707814753485,
+        "spearman_ci95": [
+          0.3246917519609706,
+          0.5681732866227787
+        ],
+        "pearson_r": 0.44300719127458443,
+        "pearson_ci95": [
+          0.31054065480886645,
+          0.5740343091098628
+        ]
+      },
+      "ThermoRNA-Hybrid AUP (Zero-Shot deg_Mg_50C)": {
+        "n": 193,
+        "spearman_rho": 0.41313731905346934,
+        "spearman_ci95": [
+          0.27709567434174587,
+          0.5425997026608599
+        ],
+        "pearson_r": 0.395418447183275,
+        "pearson_ci95": [
+          0.25543456423359134,
+          0.5350279154469282
+        ]
+      }
+    },
+    "in_solution_nluc_cds_only": {
+      "ViennaRNA AUP (Published)": {
+        "n": 69,
+        "spearman_rho": 0.5237486298867374,
+        "spearman_ci95": [
+          0.33967700360586056,
+          0.6719416978948078
+        ],
+        "pearson_r": 0.5130773492244023,
+        "pearson_ci95": [
+          0.3451142749634466,
+          0.6585128308271202
+        ]
+      },
+      "EternaFold AUP (Published)": {
+        "n": 69,
+        "spearman_rho": 0.48531238582389485,
+        "spearman_ci95": [
+          0.29158659338885556,
+          0.6402077914020745
+        ],
+        "pearson_r": 0.4674121664885307,
+        "pearson_ci95": [
+          0.299293931871588,
+          0.6154366762507605
+        ]
+      },
+      "DegScore 2.1 AUP (Published)": {
+        "n": 69,
+        "spearman_rho": 0.5970770917062478,
+        "spearman_ci95": [
+          0.4060824033001605,
+          0.7366737463369994
+        ],
+        "pearson_r": 0.6179347228824841,
+        "pearson_ci95": [
+          0.46452082502792313,
+          0.746416895241646
+        ]
+      },
+      "Nullrecurrent AUP (Kaggle #1, Published)": {
+        "n": 69,
+        "spearman_rho": 0.5698940445743516,
+        "spearman_ci95": [
+          0.3736625323324701,
+          0.7176961963542532
+        ],
+        "pearson_r": 0.6023660777642718,
+        "pearson_ci95": [
+          0.43753313463786353,
+          0.7380103037093494
+        ]
+      },
+      "Kazuki2 AUP (Kaggle #2, Published)": {
+        "n": 69,
+        "spearman_rho": 0.5661308001461455,
+        "spearman_ci95": [
+          0.36503433725129086,
+          0.7159575232358297
+        ],
+        "pearson_r": 0.6247300015185411,
+        "pearson_ci95": [
+          0.4695111233727885,
+          0.7544505309253482
+        ]
+      },
+      "ThermoRNA-Rust 37C AUP (0-Param, W=200)": {
+        "n": 69,
+        "spearman_rho": 0.4573986116185605,
+        "spearman_ci95": [
+          0.26191728085377164,
+          0.6225447351051467
+        ],
+        "pearson_r": 0.45250225283830087,
+        "pearson_ci95": [
+          0.2800613356736002,
+          0.6043951129992806
+        ]
+      },
+      "ThermoRNA-Mechanistic AUP (Fixed A Priori, Zero-Training)": {
+        "n": 69,
+        "spearman_rho": 0.5578735842162953,
+        "spearman_ci95": [
+          0.36975416420945173,
+          0.701110467952589
+        ],
+        "pearson_r": 0.5572695139969743,
+        "pearson_ci95": [
+          0.3956516991720333,
+          0.6941610922989558
+        ]
+      },
+      "ThermoRNA-Physics Ridge AUP (Zero-Shot)": {
+        "n": 69,
+        "spearman_rho": 0.49115820241139935,
+        "spearman_ci95": [
+          0.2773209963024105,
+          0.6540426618421489
+        ],
+        "pearson_r": 0.531198815769314,
+        "pearson_ci95": [
+          0.37131083501964973,
+          0.6678629916731464
+        ]
+      },
+      "ThermoRNA-Hybrid AUP (Zero-Shot deg_Mg_pH10)": {
+        "n": 69,
+        "spearman_rho": 0.6143587869930581,
+        "spearman_ci95": [
+          0.42990298643437974,
+          0.7442126390051151
+        ],
+        "pearson_r": 0.6507735727646632,
+        "pearson_ci95": [
+          0.49566851870044165,
+          0.7764366197073875
+        ]
+      },
+      "ThermoRNA-Hybrid AUP (Zero-Shot deg_Mg_50C)": {
+        "n": 69,
+        "spearman_rho": 0.6082572159298503,
+        "spearman_ci95": [
+          0.4235374382665262,
+          0.7420806763178432
+        ],
+        "pearson_r": 0.6016439305861035,
+        "pearson_ci95": [
+          0.44770077320974455,
+          0.7371000430793332
+        ]
+      }
+    },
+    "translation_5p_initiation_validation": {
+      "all_constructs_dg5p_vs_ribosome_load": {
+        "n": 209,
+        "spearman_rho": 0.15917216651394073,
+        "spearman_ci95": [
+          0.024446901287370624,
+          0.2939491664730467
+        ],
+        "pearson_r": 0.1703309312888889,
+        "pearson_ci95": [
+          0.04132488872262783,
+          0.2969785400871008
+        ]
+      },
+      "cds_variants_dg5p_vs_ribosome_load": {
+        "n": 77,
+        "spearman_rho": 0.18391501312773584,
+        "spearman_ci95": [
+          -0.05087380748470994,
+          0.38608658573111215
+        ],
+        "pearson_r": 0.2209920201293959,
+        "pearson_ci95": [
+          -0.010015796804545814,
+          0.4141912192845099
+        ]
+      }
+    }
+  },
+  "ribonanza_1000_zero_shot": {
+    "n_paired_sequences": 1000,
+    "n_unique_dataset_families": 17,
+    "rust_global_pf_sec": 16.797,
+    "max_conservation_error": 5.684e-14,
+    "2A3_MaP_zero_shot": {
+      "ViennaRNA-37C p_unp": {
+        "n_seqs": 1000,
+        "mean_spearman": 0.40986909700032925,
+        "median_spearman": 0.4358976386573046,
+        "mean_ci95": [
+          0.3999324479064131,
+          0.41966202310823275
+        ]
+      },
+      "ThermoRNA-Rust 37C p_unp": {
+        "n_seqs": 1000,
+        "mean_spearman": 0.4099342148807037,
+        "median_spearman": 0.4370258048401231,
+        "mean_ci95": [
+          0.40006194280823315,
+          0.4198238116918136
+        ]
+      },
+      "ThermoRNA-Rust 24C p_unp": {
+        "n_seqs": 1000,
+        "mean_spearman": 0.39734485660022345,
+        "median_spearman": 0.42762078758850824,
+        "mean_ci95": [
+          0.3870855321182469,
+          0.40752774012960585
+        ]
+      },
+      "ThermoRNA-Physics Ridge (Zero-Shot)": {
+        "n_seqs": 1000,
+        "mean_spearman": 0.40852346535322975,
+        "median_spearman": 0.4203068083323893,
+        "mean_ci95": [
+          0.4004566621479994,
+          0.41668613408013105
+        ]
+      },
+      "ThermoRNA-Hybrid (Zero-Shot)": {
+        "n_seqs": 1000,
+        "mean_spearman": 0.43758611652327933,
+        "median_spearman": 0.44924968501063145,
+        "mean_ci95": [
+          0.42921307736345266,
+          0.4458393159724349
+        ]
+      }
+    },
+    "DMS_MaP_AC_zero_shot": {
+      "ViennaRNA-37C p_unp": {
+        "n_seqs": 1000,
+        "mean_spearman": 0.5905353882538034,
+        "median_spearman": 0.6345594726771182,
+        "mean_ci95": [
+          0.5791585724551985,
+          0.6019679535211381
+        ]
+      },
+      "ThermoRNA-Rust 37C p_unp": {
+        "n_seqs": 1000,
+        "mean_spearman": 0.5907308379185402,
+        "median_spearman": 0.6361908285885671,
+        "mean_ci95": [
+          0.5793572077528063,
+          0.6021760228236315
+        ]
+      },
+      "ThermoRNA-Rust 24C p_unp": {
+        "n_seqs": 1000,
+        "mean_spearman": 0.579398922521415,
+        "median_spearman": 0.625065157949733,
+        "mean_ci95": [
+          0.5675712966095967,
+          0.5913232457652899
+        ]
+      },
+      "ThermoRNA-Physics Ridge (Zero-Shot)": {
+        "n_seqs": 1000,
+        "mean_spearman": 0.4505492159807298,
+        "median_spearman": 0.474621063549024,
+        "mean_ci95": [
+          0.43935561469557866,
+          0.4621300877078119
+        ]
+      },
+      "ThermoRNA-Hybrid (Zero-Shot)": {
+        "n_seqs": 1000,
+        "mean_spearman": 0.47965028751573524,
+        "median_spearman": 0.5083003650627151,
+        "mean_ci95": [
+          0.4681659220173087,
+          0.4913224606427537
+        ]
+      }
+    }
+  }
+}

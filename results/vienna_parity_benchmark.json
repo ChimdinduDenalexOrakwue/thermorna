@@ -1,0 +1,71 @@
+{
+  "n_sequences": 100,
+  "seq_length": 107,
+  "temperatures": {
+    "24C": {
+      "eval_structure_mean_abs_diff_kcal": 0.11841,
+      "eval_structure_max_abs_diff_kcal": 0.57331,
+      "mfe_dg_mean_abs_diff_kcal": 0.12307,
+      "mfe_dg_max_abs_diff_kcal": 0.57331,
+      "ensemble_dg_mean_abs_diff_kcal": 0.00963,
+      "ensemble_dg_max_abs_diff_kcal": 0.48112,
+      "p_unpaired_mae": 0.00068,
+      "p_unpaired_mean_pearson_r": 0.999733,
+      "bpp_matrix_mean_pearson_r": 0.99967,
+      "max_7state_conservation_error": 1.377e-14,
+      "vienna_1t_sec": 1.455,
+      "rust_1t_sec": 1.2496,
+      "rust_ms_per_seq_1t": 12.496
+    },
+    "37C": {
+      "eval_structure_mean_abs_diff_kcal": 0.003,
+      "eval_structure_max_abs_diff_kcal": 0.3,
+      "mfe_dg_mean_abs_diff_kcal": 0.01,
+      "mfe_dg_max_abs_diff_kcal": 0.7,
+      "ensemble_dg_mean_abs_diff_kcal": 0.00726,
+      "ensemble_dg_max_abs_diff_kcal": 0.29311,
+      "p_unpaired_mae": 0.000752,
+      "p_unpaired_mean_pearson_r": 0.999799,
+      "bpp_matrix_mean_pearson_r": 0.999729,
+      "max_7state_conservation_error": 1.377e-14,
+      "vienna_1t_sec": 1.6927,
+      "rust_1t_sec": 1.2833,
+      "rust_ms_per_seq_1t": 12.833
+    },
+    "50C": {
+      "eval_structure_mean_abs_diff_kcal": 0.1021,
+      "eval_structure_max_abs_diff_kcal": 0.18136,
+      "mfe_dg_mean_abs_diff_kcal": 0.1021,
+      "mfe_dg_max_abs_diff_kcal": 0.18136,
+      "ensemble_dg_mean_abs_diff_kcal": 0.00527,
+      "ensemble_dg_max_abs_diff_kcal": 0.09609,
+      "p_unpaired_mae": 0.000849,
+      "p_unpaired_mean_pearson_r": 0.999853,
+      "bpp_matrix_mean_pearson_r": 0.999739,
+      "max_7state_conservation_error": 1.421e-14,
+      "vienna_1t_sec": 1.6832,
+      "rust_1t_sec": 1.2949,
+      "rust_ms_per_seq_1t": 12.949
+    }
+  },
+  "rust_4t_multitemp_3temps_100seqs_sec": 0.7063,
+  "rust_4t_multitemp_seqs_per_sec": 141.58,
+  "full_length_banded_scaling": {
+    "persist_seq_mrna": {
+      "length_nt": 1098,
+      "max_span": 200,
+      "runtime_ms": 809.02,
+      "ensemble_dg_37": -356.96,
+      "aup_37": 0.4008,
+      "max_7state_conservation_error": 1.052e-13
+    },
+    "sars_cov2_spike_cds": {
+      "length_nt": 3819,
+      "max_span": 150,
+      "runtime_ms": 1897.56,
+      "ensemble_dg_37": -1426.03,
+      "aup_37": 0.4027,
+      "max_7state_conservation_error": 1.015e-13
+    }
+  }
+}
