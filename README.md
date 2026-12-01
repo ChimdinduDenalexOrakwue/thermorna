@@ -1,5 +1,7 @@
 # ThermoRNA: First-Principles Multi-Temperature RNA Partition-Function, Loop-Hydrolysis & Therapeutic mRNA Pareto Codon Engine
 
+Interactive web workbench: [thermorna.com](https://thermorna.com)
+
 `ThermoRNA` — sibling RNA engine to [**ThermoIDP**](https://github.com/ChimdinduDenalexOrakwue/thermoidp) ([DOI: 10.5281/zenodo.24708775](https://doi.org/10.5281/zenodo.24708775)) and [**ThermoAb**](https://github.com/ChimdinduDenalexOrakwue/thermoab) — tackles the core stability-vs-translation trade-off of mRNA therapeutics: single-stranded RNA loops undergo spontaneous 2'-OH in-line nucleophilic hydrolysis that limits cold-chain shelf life, while naïve secondary-structure stabilization traps the 5'-AUG initiation region, spikes uridine/`UpA` innate-immunity motifs, or induces homopolymer synthesis defects.
 
 `ThermoRNA` couples:
@@ -211,6 +213,7 @@ OMP_NUM_THREADS=4 RAYON_NUM_THREADS=4 uv run pytest -v tests/test_thermorna.py
 - `scripts/` — Reproducible runners for parameter codegen, ViennaRNA parity, OOD benchmarks, PERSIST-seq/Ribonanza zero-shot evaluation, therapeutic Pareto design, and figure generation.
 - `data/splits/` — Deterministic zero-leakage cluster split tables and raw dataset SHA-256 provenance manifest (`dataset_manifest.json`).
 - `results/` — Verified benchmark JSONs, CSV summary tables, Ridge weights, and publication figures.
+- `web/` — Interactive Vite + React + TypeScript web workbench ([thermorna.com](https://thermorna.com)) with client-side Turner-2004 partition-function folding.
 - `tests/test_thermorna.py` & `verify_thermorna.py` — Independent unit & end-to-end verification suites.
 
 ---

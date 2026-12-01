@@ -1,0 +1,89 @@
+import { useState } from 'react';
+import { GLOSSARY_ITEMS } from '../data/verifiedData.ts';
+import { BookIcon, GitHubIcon, XLogoIcon } from './Icons.tsx';
+
+export function GlossaryAndFooter() {
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
+
+  return (
+    <>
+      {/* Quiet Collapsible Drawer: Title Only (Zero Subtitle) */}
+      <section className="drawers-section">
+        <div className="container">
+          <div className="drawer-row">
+            <button
+              type="button"
+              className="drawer-trigger"
+              aria-expanded={glossaryOpen}
+              onClick={() => setGlossaryOpen((v) => !v)}
+            >
+              <span className="drawer-title-wrap">
+                <BookIcon />
+                <span className="drawer-title">Words you&apos;ll see</span>
+              </span>
+              <span className="drawer-icon">{glossaryOpen ? '−' : '+'}</span>
+            </button>
+
+            {glossaryOpen && (
+              <div className="drawer-body">
+                <div className="glossary-grid">
+                  {GLOSSARY_ITEMS.map((item) => (
+                    <div key={item.term}>
+                      <div className="glossary-term">{item.term}</div>
+                      <div className="glossary-def">{item.definition}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Centered ants-bench-style Footer */}
+      <footer className="site-footer">
+        <div className="container">
+          <div className="footer-ants-row">
+            <a
+              href="https://github.com/ChimdinduDenalexOrakwue/thermorna"
+              target="_blank"
+              rel="noreferrer"
+              className="footer-icon-link"
+            >
+              <GitHubIcon />
+              <span>GitHub</span>
+            </a>
+            <span className="footer-vrule" aria-hidden="true" />
+            <a
+              href="https://thermoidp.com"
+              target="_blank"
+              rel="noreferrer"
+              className="footer-icon-link"
+            >
+              <span>ThermoIDP</span>
+            </a>
+            <span className="footer-vrule" aria-hidden="true" />
+            <a
+              href="https://thermoab.dev"
+              target="_blank"
+              rel="noreferrer"
+              className="footer-icon-link"
+            >
+              <span>ThermoAb</span>
+            </a>
+            <span className="footer-vrule" aria-hidden="true" />
+            <a
+              href="https://x.com/denalexorakwue"
+              target="_blank"
+              rel="noreferrer"
+              className="footer-icon-link"
+            >
+              <XLogoIcon />
+              <span>Denalex Orakwue</span>
+            </a>
+          </div>
+        </div>
+      </footer>
+    </>
+  );
+}

@@ -12,3 +12,6 @@ data/raw/
 data/cache/
 results/checkpoints/*.pt
 results/ood_predictions.npz
+web/node_modules/
+web/dist/
+*.tsbuildinfo
