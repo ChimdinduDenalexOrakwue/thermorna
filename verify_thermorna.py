@@ -354,17 +354,53 @@ def main() -> None:
     # 5. Cross-dataset zero-shot verification (checked against archived JSON; live script: run_persist_ribonanza_eval.py)
     cross_path = PROJECT_ROOT / "results" / "cross_dataset_zero_shot.json"
     cross_json = json.loads(cross_path.read_text())
-    p_ridge = cross_json["persist_233_zero_shot"]["in_solution_kdeg_pcr_sup"]["ThermoRNA-Physics Ridge SUP (Zero-Shot)"]["vs_kdeg_in_solution"]
-    p_hyb50 = cross_json["persist_233_zero_shot"]["in_solution_kdeg_pcr_sup"]["ThermoRNA-Hybrid SUP (Zero-Shot deg_Mg_50C)"]["vs_kdeg_in_solution"]
+    persist_sec = cross_json["persist_233_zero_shot"]
+    p_ridge = persist_sec["in_solution_kdeg_pcr_sup"]["ThermoRNA-Physics Ridge SUP (Zero-Shot)"]["vs_kdeg_in_solution"]
+    p_hyb50 = persist_sec["in_solution_kdeg_pcr_sup"]["ThermoRNA-Hybrid SUP (Zero-Shot deg_Mg_50C)"]["vs_kdeg_in_solution"]
     r_2a3_rho = cross_json["ribonanza_1000_zero_shot"]["2A3_MaP_zero_shot"]["ThermoRNA-Hybrid (Zero-Shot)"]["mean_spearman"]
     r_dms_rust37 = cross_json["ribonanza_1000_zero_shot"]["DMS_MaP_AC_zero_shot"]["ThermoRNA-Rust 37C p_unp"]["mean_spearman"]
-    has_paired_persist = "paired_bootstrap_comparisons" in cross_json["persist_233_zero_shot"]
+
+    paired_comps = persist_sec.get("paired_bootstrap_comparisons")
+    n_paired = 0
+    paired_valid = False
+    if isinstance(paired_comps, dict) and paired_comps:
+        whole_grp = paired_comps.get("whole_amplicon_n193_paired_bootstrap")
+        nluc_grp = paired_comps.get("nluc_cds_n69_paired_bootstrap")
+        if isinstance(whole_grp, dict) and isinstance(nluc_grp, dict):
+            n_paired = len(whole_grp) + len(nluc_grp)
+            all_entries = list(whole_grp.values()) + list(nluc_grp.values())
+            required_keys = {
+                "delta_pearson_r",
+                "delta_pearson_ci95",
+                "p_value_two_sided_pearson",
+                "delta_spearman_rho",
+                "delta_spearman_ci95",
+                "p_value_two_sided_spearman",
+            }
+            paired_valid = n_paired == 12 and all(
+                isinstance(v, dict) and required_keys.issubset(v.keys()) for v in all_entries
+            )
+
+    if not paired_valid:
+        if not paired_comps:
+            paired_status = "FAIL: paired_bootstrap_comparisons missing"
+        else:
+            paired_status = f"FAIL: paired_bootstrap_comparisons incomplete ({n_paired}/12 valid pairs)"
+    else:
+        paired_status = f"PASS: paired bootstrap CIs present ({n_paired} pairs)"
+
+    metrics_ok = (
+        p_ridge["pearson_r"] > 0.77
+        and p_hyb50["pearson_r"] > 0.76
+        and r_2a3_rho > 0.42
+        and r_dms_rust37 > 0.55
+    )
     check_step(
         "5. Cross-Dataset Zero-Shot Summary",
         "ARCHIVED JSON VERIFIED (re-run live via scripts/run_persist_ribonanza_eval.py)",
-        p_ridge["pearson_r"] > 0.77 and p_hyb50["pearson_r"] > 0.76 and r_2a3_rho > 0.42 and r_dms_rust37 > 0.55 and has_paired_persist,
+        metrics_ok and paired_valid,
         f"PERSIST-seq(n=193 amplicon k_deg) Ridge r={p_ridge['pearson_r']:.4f}/rho={p_ridge['spearman_rho']:.4f}, "
-        f"Hybrid-50C r={p_hyb50['pearson_r']:.4f}/rho={p_hyb50['spearman_rho']:.4f} (paired bootstrap CIs present); "
+        f"Hybrid-50C r={p_hyb50['pearson_r']:.4f}/rho={p_hyb50['spearman_rho']:.4f} ({paired_status}); "
         f"Ribonanza 2A3 Hybrid={r_2a3_rho:.4f}, DMS Rust-37C={r_dms_rust37:.4f}",
     )
 

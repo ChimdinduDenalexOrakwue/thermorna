@@ -48,7 +48,7 @@ from thermorna.features import (
     compute_vienna_mfe_and_aup,
     extract_rust_multitemp_dataset,
 )
-from thermorna.metrics import bootstrap_corr_1d
+from thermorna.metrics import bootstrap_corr_1d, paired_bootstrap_delta_corr_1d
 from thermorna.models import ThermoRNAHybridNet
 
 torch.set_num_threads(4)
@@ -136,6 +136,71 @@ def predict_hybrid_single_seq(
         pred_sum[s0:s1] += out * wgt[:, None]
         wt_sum[s0:s1] += wgt[:, None]
     return (pred_sum / np.maximum(wt_sum, 1e-8)).astype(np.float32)
+
+
+def compute_persist_paired_bootstrap_comparisons(
+    y_kdeg: np.ndarray,
+    mask_nluc: np.ndarray,
+    sup_ridge: np.ndarray,
+    sup_hyb_50: np.ndarray,
+    aup_hyb_ph10: np.ndarray,
+    aup_hyb_50: np.ndarray,
+    df_pcr: pd.DataFrame,
+    n_boot: int = 5000,
+    seed: int = 42,
+) -> Dict:
+    """Compute exact two-sided paired bootstrap comparisons (12 pairs) for PERSIST-seq top models."""
+    sup_nullrec = df_pcr["SUP nullrecurrent PCR"].values
+    sup_kazuki = df_pcr["SUP kazuki2 PCR"].values
+    sup_deg21 = df_pcr["SUP DegScore2.1 PCR"].values
+    sup_vienna = df_pcr["SUP Vienna PCR"].values
+
+    aup_deg21 = df_pcr["AUP DegScore2.1 PCR"].values
+    aup_kazuki = df_pcr["AUP kazuki2 PCR"].values
+    aup_nullrec = df_pcr["AUP nullrecurrent PCR"].values
+
+    return {
+        "whole_amplicon_n193_paired_bootstrap": {
+            "ridge_vs_nullrecurrent": paired_bootstrap_delta_corr_1d(
+                y_kdeg, sup_ridge, sup_nullrec, n_boot=n_boot, seed=seed
+            ),
+            "ridge_vs_kazuki2": paired_bootstrap_delta_corr_1d(
+                y_kdeg, sup_ridge, sup_kazuki, n_boot=n_boot, seed=seed
+            ),
+            "ridge_vs_degscore21": paired_bootstrap_delta_corr_1d(
+                y_kdeg, sup_ridge, sup_deg21, n_boot=n_boot, seed=seed
+            ),
+            "ridge_vs_vienna": paired_bootstrap_delta_corr_1d(
+                y_kdeg, sup_ridge, sup_vienna, n_boot=n_boot, seed=seed
+            ),
+            "hybrid_50C_vs_nullrecurrent": paired_bootstrap_delta_corr_1d(
+                y_kdeg, sup_hyb_50, sup_nullrec, n_boot=n_boot, seed=seed
+            ),
+            "hybrid_50C_vs_vienna": paired_bootstrap_delta_corr_1d(
+                y_kdeg, sup_hyb_50, sup_vienna, n_boot=n_boot, seed=seed
+            ),
+            "ridge_vs_hybrid_50C": paired_bootstrap_delta_corr_1d(
+                y_kdeg, sup_ridge, sup_hyb_50, n_boot=n_boot, seed=seed
+            ),
+        },
+        "nluc_cds_n69_paired_bootstrap": {
+            "hybrid_pH10_vs_degscore21": paired_bootstrap_delta_corr_1d(
+                y_kdeg[mask_nluc], aup_hyb_ph10[mask_nluc], aup_deg21[mask_nluc], n_boot=n_boot, seed=seed
+            ),
+            "hybrid_pH10_vs_kazuki2": paired_bootstrap_delta_corr_1d(
+                y_kdeg[mask_nluc], aup_hyb_ph10[mask_nluc], aup_kazuki[mask_nluc], n_boot=n_boot, seed=seed
+            ),
+            "hybrid_pH10_vs_nullrecurrent": paired_bootstrap_delta_corr_1d(
+                y_kdeg[mask_nluc], aup_hyb_ph10[mask_nluc], aup_nullrec[mask_nluc], n_boot=n_boot, seed=seed
+            ),
+            "hybrid_50C_vs_degscore21": paired_bootstrap_delta_corr_1d(
+                y_kdeg[mask_nluc], aup_hyb_50[mask_nluc], aup_deg21[mask_nluc], n_boot=n_boot, seed=seed
+            ),
+            "hybrid_50C_vs_kazuki2": paired_bootstrap_delta_corr_1d(
+                y_kdeg[mask_nluc], aup_hyb_50[mask_nluc], aup_kazuki[mask_nluc], n_boot=n_boot, seed=seed
+            ),
+        },
+    }
 
 
 def evaluate_persist_233(models: List[tuple], ridge_state: dict, device: torch.device) -> Dict:
@@ -302,6 +367,31 @@ def evaluate_persist_233(models: List[tuple], ridge_state: dict, device: torch.d
     for k, v in trans_validation.items():
         print(f"  {k:44s} (n={v['n']:3d}): Spearman={v['spearman_rho']:+.4f} [{v['spearman_ci95'][0]:+.4f}, {v['spearman_ci95'][1]:+.4f}]")
 
+    # Two-sided 5,000-resample paired bootstrap comparisons across top PERSIST-seq & NLuc models (12 pairs)
+    paired_comparisons = compute_persist_paired_bootstrap_comparisons(
+        y_kdeg=y_kdeg,
+        mask_nluc=mask_nluc,
+        sup_ridge=sup_ridge_pH10,
+        sup_hyb_50=sup_hybrid_50C,
+        aup_hyb_ph10=aup_hybrid_pH10,
+        aup_hyb_50=aup_hybrid_50C,
+        df_pcr=df_pcr,
+        n_boot=5000,
+        seed=42,
+    )
+    print("\n--- PERSIST-seq Two-Sided Paired Bootstrap Comparisons (12 pairs, n_boot=5000, seed=42) ---")
+    for grp, comps in paired_comparisons.items():
+        print(f"  [{grp}]")
+        for cname, cv in comps.items():
+            print(
+                f"    {cname:30s}: d_r={cv['delta_pearson_r']:+.4f} "
+                f"[{cv['delta_pearson_ci95'][0]:+.4f}, {cv['delta_pearson_ci95'][1]:+.4f}] "
+                f"(p={cv['p_value_two_sided_pearson']:.4f}) | "
+                f"d_rho={cv['delta_spearman_rho']:+.4f} "
+                f"[{cv['delta_spearman_ci95'][0]:+.4f}, {cv['delta_spearman_ci95'][1]:+.4f}] "
+                f"(p={cv['p_value_two_sided_spearman']:.4f})"
+            )
+
     return {
         "n_total_pcr": int(n),
         "n_nluc_eterna": int(mask_nluc.sum()),
@@ -311,6 +401,7 @@ def evaluate_persist_233(models: List[tuple], ridge_state: dict, device: torch.d
         "in_solution_kdeg_norm_pcr_aup": norm_results,
         "in_solution_nluc_cds_only": nluc_results,
         "translation_5p_initiation_validation": trans_validation,
+        "paired_bootstrap_comparisons": paired_comparisons,
     }
 
 

@@ -294,7 +294,11 @@ def train_model_ensemble(
 
 def compute_persist_paired_uncertainty(device: torch.device) -> Dict:
     """Compute exact two-sided paired bootstrap uncertainty for PERSIST-seq top-model comparisons."""
-    from run_persist_ribonanza_eval import load_hybrid_ensemble, predict_hybrid_single_seq
+    from run_persist_ribonanza_eval import (
+        compute_persist_paired_bootstrap_comparisons,
+        load_hybrid_ensemble,
+        predict_hybrid_single_seq,
+    )
 
     df_pcr = pd.read_csv(RAW_DATA_DIR / "collated_predictions_all_models_233x.csv")
     df_pcr["RNA_sequence"] = df_pcr["RNA_sequence"].astype(str).str.upper().str.replace("T", "U")
@@ -338,33 +342,17 @@ def compute_persist_paired_uncertainty(device: torch.device) -> Dict:
     y_kdeg = df_pcr["k_deg_per_hour"].values.astype(np.float64)
     mask_nluc = (df_pcr["Expt type"] == "NLuc Eterna").values
 
-    sup_nullrec = df_pcr["SUP nullrecurrent PCR"].values
-    sup_kazuki = df_pcr["SUP kazuki2 PCR"].values
-    sup_deg21 = df_pcr["SUP DegScore2.1 PCR"].values
-    sup_vienna = df_pcr["SUP Vienna PCR"].values
-
-    aup_deg21 = df_pcr["AUP DegScore2.1 PCR"].values
-    aup_kazuki = df_pcr["AUP kazuki2 PCR"].values
-    aup_nullrec = df_pcr["AUP nullrecurrent PCR"].values
-
-    return {
-        "whole_amplicon_n193_paired_bootstrap": {
-            "ridge_vs_nullrecurrent": paired_bootstrap_delta_corr_1d(y_kdeg, sup_ridge, sup_nullrec, n_boot=5000, seed=42),
-            "ridge_vs_kazuki2": paired_bootstrap_delta_corr_1d(y_kdeg, sup_ridge, sup_kazuki, n_boot=5000, seed=42),
-            "ridge_vs_degscore21": paired_bootstrap_delta_corr_1d(y_kdeg, sup_ridge, sup_deg21, n_boot=5000, seed=42),
-            "ridge_vs_vienna": paired_bootstrap_delta_corr_1d(y_kdeg, sup_ridge, sup_vienna, n_boot=5000, seed=42),
-            "hybrid_50C_vs_nullrecurrent": paired_bootstrap_delta_corr_1d(y_kdeg, sup_hyb_50, sup_nullrec, n_boot=5000, seed=42),
-            "hybrid_50C_vs_vienna": paired_bootstrap_delta_corr_1d(y_kdeg, sup_hyb_50, sup_vienna, n_boot=5000, seed=42),
-            "ridge_vs_hybrid_50C": paired_bootstrap_delta_corr_1d(y_kdeg, sup_ridge, sup_hyb_50, n_boot=5000, seed=42),
-        },
-        "nluc_cds_n69_paired_bootstrap": {
-            "hybrid_pH10_vs_degscore21": paired_bootstrap_delta_corr_1d(y_kdeg[mask_nluc], aup_hyb_ph10[mask_nluc], aup_deg21[mask_nluc], n_boot=5000, seed=42),
-            "hybrid_pH10_vs_kazuki2": paired_bootstrap_delta_corr_1d(y_kdeg[mask_nluc], aup_hyb_ph10[mask_nluc], aup_kazuki[mask_nluc], n_boot=5000, seed=42),
-            "hybrid_pH10_vs_nullrecurrent": paired_bootstrap_delta_corr_1d(y_kdeg[mask_nluc], aup_hyb_ph10[mask_nluc], aup_nullrec[mask_nluc], n_boot=5000, seed=42),
-            "hybrid_50C_vs_degscore21": paired_bootstrap_delta_corr_1d(y_kdeg[mask_nluc], aup_hyb_50[mask_nluc], aup_deg21[mask_nluc], n_boot=5000, seed=42),
-            "hybrid_50C_vs_kazuki2": paired_bootstrap_delta_corr_1d(y_kdeg[mask_nluc], aup_hyb_50[mask_nluc], aup_kazuki[mask_nluc], n_boot=5000, seed=42),
-        },
-    }
+    return compute_persist_paired_bootstrap_comparisons(
+        y_kdeg=y_kdeg,
+        mask_nluc=mask_nluc,
+        sup_ridge=sup_ridge,
+        sup_hyb_50=sup_hyb_50,
+        aup_hyb_ph10=aup_hyb_ph10,
+        aup_hyb_50=aup_hyb_50,
+        df_pcr=df_pcr,
+        n_boot=5000,
+        seed=42,
+    )
 
 
 def main() -> None:
