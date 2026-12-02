@@ -29,7 +29,7 @@ import { SdkTerminalSection } from './components/SdkTerminalSection.tsx';
 
 type WorkbenchMode = 'score' | 'design';
 
-const VALID_TARGETS: TargetId[] = ['hEPO', 'eGFP', 'SARS_CoV2_Spike', 'Firefly_Luciferase'];
+const VALID_TARGETS: TargetId[] = ['hEPO', 'eGFP', 'Firefly_Luciferase', 'Human_CFTR'];
 
 function getInitialQuery() {
   if (typeof window === 'undefined') {
@@ -300,12 +300,13 @@ export default function App() {
           <div className="container">
             <div className="hero-grid">
               <div className="hero-left">
-                <p className="hero-kicker">Open-source mRNA stability engine</p>
-                <h1 className="hero-title">Design mRNA that survives without deep freezers</h1>
+                <p className="hero-kicker">Open-source mRNA stability &amp; codon physics</p>
+                <h1 className="hero-title">Model mRNA loop stability and design synonymous codons</h1>
                 <p className="hero-body">
-                  Water snaps exposed RNA loops apart at room temperature, while tight knots near
-                  the start block cells from reading it. ThermoRNA maps folding across 24°C, 37°C,
-                  and 50°C to shield fragile loops and keep the start gate open.
+                  Exposed single-stranded RNA loops undergo spontaneous 2&apos;-OH hydrolysis in
+                  water, while tight knots near the start codon impede ribosome initiation.
+                  ThermoRNA maps Turner-2004 folding across 24°C, 37°C, and 50°C to score fragile
+                  loops and explore synonymous codon trade-offs in silico.
                 </p>
 
                 <div className="hero-actions desktop-only-flex">
@@ -349,7 +350,7 @@ export default function App() {
                       triggerText="Why does mRNA stability matter?"
                       ariaLabel="Why does mRNA stability matter?"
                       align="right"
-                      content="Single-stranded RNA loops undergo spontaneous 2'-OH hydrolysis in water, forcing mRNA medicines into ultra-cold storage. Pairing the coding body into stable stems extends shelf life without changing the protein — as long as the 5'-AUG start gate stays open."
+                      content="Single-stranded RNA loops undergo spontaneous 2'-OH hydrolysis in aqueous solution, contributing to chemical instability of mRNA formulations. Computational synonymous codon optimization explores pairing the coding body into stable stems while keeping the 5'-AUG start gate accessible; modeled designs require experimental validation."
                     />
                   </div>
                 </div>

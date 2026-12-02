@@ -76,15 +76,17 @@ class BoltzmannPairGraphBlock(nn.Module):
         pair_dim: int = 7,
         dilation: int = 1,
         dropout: float = 0.15,
+        n_temps: int = 3,
     ) -> None:
         super().__init__()
         assert d_model % n_heads == 0
         self.d_model = d_model
         self.n_heads = n_heads
         self.head_dim = d_model // n_heads
+        self.n_temps = n_temps
 
-        # 1. Exact Multi-Temp Boltzmann Pair Graph Convolution (24C, 37C, 50C)
-        self.gcn_projs = nn.ModuleList([nn.Linear(d_model, d_model, bias=False) for _ in range(3)])
+        # 1. Exact Boltzmann Pair Graph Convolution (1 temp for 37C-only ablation; 3 temps for 24C/37C/50C)
+        self.gcn_projs = nn.ModuleList([nn.Linear(d_model, d_model, bias=False) for _ in range(n_temps)])
         self.gcn_out = nn.Linear(d_model, d_model)
         self.gcn_norm = nn.LayerNorm(d_model)
 
@@ -117,12 +119,10 @@ class BoltzmannPairGraphBlock(nn.Module):
     ) -> torch.Tensor:
         B, L, D = x.shape
 
-        # 1. Exact Boltzmann Pair Message Passing across 24C, 37C, 50C
-        msg = (
-            torch.bmm(bpp[:, 0], self.gcn_projs[0](x))
-            + torch.bmm(bpp[:, 1], self.gcn_projs[1](x))
-            + torch.bmm(bpp[:, 2], self.gcn_projs[2](x))
-        )
+        # 1. Exact Boltzmann Pair Message Passing across `self.n_temps` temperature channels
+        msg = torch.bmm(bpp[:, 0], self.gcn_projs[0](x))
+        for t in range(1, self.n_temps):
+            msg = msg + torch.bmm(bpp[:, t], self.gcn_projs[t](x))
         x = self.gcn_norm(x + self.attn_drop(F.gelu(self.gcn_out(msg))))
 
         # 2. Pair-Biased Structural Self-Attention
@@ -156,6 +156,7 @@ class ThermoRNAHybridNet(nn.Module):
         pair_dim: int = 7,
         out_dim: int = 5,
         dropout: float = 0.15,
+        n_temps: int = 3,
     ) -> None:
         super().__init__()
         self.stem = MultiScaleConvStem(in_dim, d_model, dropout=dropout)
@@ -168,6 +169,7 @@ class ThermoRNAHybridNet(nn.Module):
                     pair_dim=pair_dim,
                     dilation=dilations[i % len(dilations)],
                     dropout=dropout,
+                    n_temps=n_temps,
                 )
                 for i in range(n_layers)
             ]

@@ -99,7 +99,7 @@ def main() -> None:
     report["rust_4t_multitemp_3temps_100seqs_sec"] = round(t_batch, 4)
     report["rust_4t_multitemp_seqs_per_sec"] = round(len(seqs) / t_batch, 2)
 
-    # Full-length mRNA banded scaling benchmarks (PERSIST-seq 1,098 nt & full SARS-CoV-2 Spike 3,819 nt)
+    # Full-length mRNA banded scaling benchmarks (PERSIST-seq 1,098 nt & Human CFTR 4,440 nt)
     pc = load_persist_233()
     seq_persist = pc["RNA.sequence"].iloc[0]
     t0 = time.perf_counter()
@@ -107,10 +107,10 @@ def main() -> None:
     dt_p = time.perf_counter() - t0
 
     prots = load_therapeutic_proteins()
-    spike_cds = thermorna_rs.design_cai_optimal_py(prots["SARS_CoV2_Spike"]["protein"])
+    cftr_cds = thermorna_rs.design_cai_optimal_py(prots["Human_CFTR"]["protein"])
     t0 = time.perf_counter()
-    r_s = thermorna_rs.fold_partition_py(spike_cds, 37.0, 150, 1e-3, False)
-    dt_s = time.perf_counter() - t0
+    r_c = thermorna_rs.fold_partition_py(cftr_cds, 37.0, 150, 1e-3, False)
+    dt_c = time.perf_counter() - t0
 
     report["full_length_banded_scaling"] = {
         "persist_seq_mrna": {
@@ -121,13 +121,13 @@ def main() -> None:
             "aup_37": round(float(r_p["aup"]), 4),
             "max_7state_conservation_error": float(f"{r_p['max_conservation_error']:.3e}"),
         },
-        "sars_cov2_spike_cds": {
-            "length_nt": len(spike_cds),
+        "human_cftr_cds": {
+            "length_nt": len(cftr_cds),
             "max_span": 150,
-            "runtime_ms": round(dt_s * 1000.0, 2),
-            "ensemble_dg_37": round(float(r_s["ensemble_dg"]), 2),
-            "aup_37": round(float(r_s["aup"]), 4),
-            "max_7state_conservation_error": float(f"{r_s['max_conservation_error']:.3e}"),
+            "runtime_ms": round(dt_c * 1000.0, 2),
+            "ensemble_dg_37": round(float(r_c["ensemble_dg"]), 2),
+            "aup_37": round(float(r_c["aup"]), 4),
+            "max_7state_conservation_error": float(f"{r_c['max_conservation_error']:.3e}"),
         },
     }
 

@@ -36,21 +36,21 @@
       "sha256": "e6c4a49036fe21f3266e7e53130011bd7725c62ebeabbe442f7f8f1cdf5890c4",
       "bytes": 765
     },
-    "covid_spike.fasta": {
-      "sha256": "2aa6ffe6d3d18ac2b6faaa59c15c4df690d8ef353f4e119c232d789497e82871",
-      "bytes": 1287
+    "human_epo_P01588.fasta": {
+      "sha256": "eeaac2a4643c6a723d8276a271a1e1a03ded746b5fa8aacaf181aa013fc0c0ed",
+      "bytes": 274
+    },
+    "human_factor9_P00740.fasta": {
+      "sha256": "21f0c9f56155534d8cfd0e5df99a948a01411d5a019a68a3d77cf723d9a8992d",
+      "bytes": 552
     },
     "firefly_luciferase_P08659.fasta": {
       "sha256": "ffd1bfd18a5c1a2d8932e360c06981e597a0c9d6bb5ccc27cdc5661f655f5337",
       "bytes": 646
     },
-    "human_epo_P01588.fasta": {
-      "sha256": "eeaac2a4643c6a723d8276a271a1e1a03ded746b5fa8aacaf181aa013fc0c0ed",
-      "bytes": 274
-    },
-    "vzv_ge_P09259.fasta": {
-      "sha256": "5ade99cb4405395d2c460f68bea416c1a050232d290cabb2f92033022ad926b0",
-      "bytes": 743
+    "human_cftr_P13569.fasta": {
+      "sha256": "0574a2437b33ae9ac901e8c0bf86c568685bf677361987127fccd9574f515826",
+      "bytes": 1621
     }
   },
   "openvaccine_107_cluster_ood": {
@@ -62,6 +62,11 @@
       "train": 1112,
       "val": 239,
       "test": 238
+    },
+    "split_cluster_counts": {
+      "train": 89,
+      "val": 90,
+      "test": 89
     },
     "thresholds": {
       "identity_threshold": 0.5,

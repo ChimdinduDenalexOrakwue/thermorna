@@ -17,19 +17,18 @@ const BAR_COLORS: Record<string, string> = {
 
 export function BenchmarksSection({ activeTargetId, onSelectTarget }: BenchmarksSectionProps) {
   const maxOod = 0.46;
-  const minPersist = 0.55;
-  const maxPersist = 0.80;
+  const maxPersist = 1.0;
 
   return (
     <section id="benchmarks" className="band-section">
       <div className="container">
         <div className="section-header-row">
           <div className="heading-with-tip">
-            <h2 className="section-title">Verified against lab experiments</h2>
+            <h2 className="section-title">Verified against wet-lab assays</h2>
             <InfoTooltip
               ariaLabel="About experimental verification"
               align="left"
-              content="Evaluated on strictly held-out sequence clusters, full-length wet-lab PERSIST-seq mRNAs, and five clinical proteins with zero data overlap."
+              content="Predictive models evaluated on strictly held-out sequence clusters (OpenVaccine-107: 238 test RNAs across 89 clusters) and wet-lab RT-PCR amplicon degradation rates on 193 full-length PERSIST-seq mRNAs with zero data overlap. Modeled codon design estimates are separated below."
             />
           </div>
 
@@ -45,7 +44,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
           </div>
         </div>
 
-        {/* Side-by-side Verified Benchmark Cards (Zero Microtext) */}
+        {/* Side-by-side Wet-Lab Assay Benchmark Cards */}
         <div className="bench-grid">
           {/* Left Card: OOD MCRMSE */}
           <div className="plate">
@@ -55,7 +54,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                 <InfoTooltip
                   ariaLabel="About held-out degradation error benchmark"
                   align="left"
-                  content="Mean columnwise RMSE (MCRMSE; lower is better) across 238 held-out OpenVaccine-107 sequence clusters (5 assays, 5,000 bootstraps, no shared 18-base substrings). ThermoRNA Hybrid combines multi-temperature physics with neural attention; Physics uses gradient-boosted trees on loop physics; Linear uses Ridge regression. Cuts error 44% vs. ViennaRNA and 29% vs. sequence-only AI; on longer 130-nt held-out RNAs (n = 1,172): 0.3677 vs. 0.4951."
+                  content="Mean columnwise RMSE (MCRMSE; lower is better) across 238 held-out OpenVaccine-107 test RNAs spanning 89 sequence clusters (5 assays, 5,000 bootstraps, no shared 18-base substrings). ThermoRNA Hybrid combines multi-temperature physics with neural attention; Physics uses gradient-boosted trees on loop physics; Linear uses Ridge regression. Cuts error 44% vs. ViennaRNA and 29% vs. sequence-only AI; on longer 130-nt held-out RNAs (n = 1,172): 0.3677 vs. 0.4951."
                 />
               </div>
               <span className="bench-headline-tag tone-pine mono">−44% vs. ViennaRNA</span>
@@ -63,7 +62,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
 
             <div className="bench-axis-row mono">
               <span>Model</span>
-              <span>MCRMSE · lower is better</span>
+              <span>MCRMSE (0–0.46) · lower is better</span>
             </div>
 
             <div className="bench-bar-list">
@@ -94,31 +93,28 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
             </div>
           </div>
 
-          {/* Right Card: PERSIST-seq Direct Transfer */}
+          {/* Right Card: PERSIST-seq Direct Transfer (Zero-Origin Scale) */}
           <div className="plate">
             <div className="bench-card-header">
               <div className="bench-card-title">
-                <span>Wet-lab half-life transfer (PERSIST-seq)</span>
+                <span>Amplicon degradation rate transfer (PERSIST-seq)</span>
                 <InfoTooltip
                   ariaLabel="About PERSIST-seq wet-lab benchmark"
                   align="right"
-                  content="Full-transcript Pearson correlation (r; higher is better) against wet-lab RT-PCR in-solution degradation rates (hr⁻¹) across 193 full-length therapeutic mRNAs (504–1,588 nt, Leppek et al. 2022). Trained strictly on short 107-nt OpenVaccine sequences with zero fine-tuning."
+                  content="Whole-amplicon Pearson correlation (r; higher is better, zero-origin 0–1 bar scale) against wet-lab RT-PCR in-solution amplicon degradation rates (k_deg, hr⁻¹) across 193 full-length mRNAs (504–1,588 nt, Leppek et al. 2022). Trained strictly on short 107-nt OpenVaccine sequences with zero fine-tuning; 95% bootstrap CIs overlap across top models."
                 />
               </div>
-              <span className="bench-headline-tag tone-pine mono">#1 direct transfer</span>
+              <span className="bench-headline-tag tone-pine mono">r = 0.7739 zero-shot</span>
             </div>
 
             <div className="bench-axis-row mono">
               <span>Model</span>
-              <span>Pearson r · higher is better</span>
+              <span>Pearson r (0–1 scale) · higher is better</span>
             </div>
 
             <div className="bench-bar-list">
               {BENCHMARKS.persistSeq.map((row) => {
-                const pct = Math.max(
-                  14,
-                  Math.min(100, ((row.pearsonR - minPersist) / (maxPersist - minPersist)) * 100),
-                );
+                const pct = Math.max(0, Math.min(100, (row.pearsonR / maxPersist) * 100));
                 return (
                   <div key={row.label} className="bench-bar-row">
                     <span className={`bench-bar-name${row.highlight ? ' bold' : ''}`}>
@@ -145,15 +141,27 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
           </div>
         </div>
 
-        {/* Bottom Table: Therapeutic Shelf-Life Gains */}
+        {/* Distinct Subsection: Modeled In Silico Codon Design Outputs (Separate from Wet-Lab Benchmarks) */}
+        <div className="modeled-section-header">
+          <div className="heading-with-tip">
+            <h3 className="section-subtitle">Modeled in silico codon design outputs</h3>
+            <InfoTooltip
+              ariaLabel="About modeled in silico codon design outputs"
+              align="left"
+              content="Computational Turner-2004 and mechanistic hydrolysis estimates across four non-pathogen therapeutic and reference proteins. All candidates preserve 100% amino-acid identity, enforce Homopolymer ≤ 4 nt, and keep the 5'-AUG initiation window accessible; prospective wet-lab validation is required."
+            />
+          </div>
+          <span className="parity-badge mono">Computational estimates · not wet-lab tested</span>
+        </div>
+
         <div className="plate therapeutic-table-card">
           <div className="bench-card-header" style={{ marginBottom: 14 }}>
             <div className="bench-card-title">
-              <span>Therapeutic shelf-life gains</span>
+              <span>Modeled 50°C stability estimates (4 non-pathogen proteins)</span>
               <InfoTooltip
-                ariaLabel="About therapeutic shelf-life gains table"
+                ariaLabel="About modeled stability estimates table"
                 align="left"
-                content="All synonymous trade-off designs encode the exact same amino-acid sequence, enforce Homopolymer ≤ 4 nt for clean synthesis, and keep the 5'-AUG ribosome start gate open."
+                content="Relative 50°C in-solution hydrolysis stability predicted by the mechanistic Turner-2004 model vs. standard CAI-Optimal baselines. All designs are computationally modeled in silico candidates (not experimental storage measurements)."
               />
             </div>
           </div>
@@ -163,7 +171,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
               <thead>
                 <tr>
                   <th>Target mRNA</th>
-                  <th className="num">50°C Shelf Life</th>
+                  <th className="num">Modeled 50°C Stability</th>
                   <th className="num">50°C Exposed Loops</th>
                   <th className="num">
                     <span className="th-with-tip">
@@ -171,7 +179,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                       <InfoTooltip
                         ariaLabel="About 5-prime start gate column"
                         align="right"
-                        content="5'-AUG ensemble free energy (kcal/mol) vs. standard CAI-Optimal baselines: hEPO −6.5 vs −13.5, eGFP −6.8 vs −17.4, Spike −1.0 vs −13.3, Luciferase −2.5 vs −9.1."
+                        content="5'-AUG 42-nt ensemble free energy (kcal/mol) for modeled Pareto designs vs. standard CAI-Optimal baselines across hEPO, eGFP, Firefly Luciferase, and Human CFTR."
                       />
                     </span>
                   </th>

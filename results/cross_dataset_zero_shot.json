@@ -447,6 +447,204 @@
           0.4141912192845099
         ]
       }
+    },
+    "paired_bootstrap_comparisons": {
+      "whole_amplicon_n193_paired_bootstrap": {
+        "ridge_vs_nullrecurrent": {
+          "n": 193,
+          "n_boot": 5000,
+          "delta_pearson_r": 0.014284555186264147,
+          "delta_pearson_ci95": [
+            -0.014682189539287866,
+            0.04574677670491727
+          ],
+          "p_value_two_sided_pearson": 0.3291341731653669,
+          "delta_spearman_rho": 0.07565200843972009,
+          "delta_spearman_ci95": [
+            0.0035034298812669593,
+            0.15218995325811774
+          ],
+          "p_value_two_sided_spearman": 0.04039192161567687
+        },
+        "ridge_vs_kazuki2": {
+          "n": 193,
+          "n_boot": 5000,
+          "delta_pearson_r": 0.03720232442665439,
+          "delta_pearson_ci95": [
+            -0.02070331617540225,
+            0.11587619266943411
+          ],
+          "p_value_two_sided_pearson": 0.4071185762847431,
+          "delta_spearman_rho": 0.06801686608621338,
+          "delta_spearman_ci95": [
+            0.001725774189867105,
+            0.13866588302172891
+          ],
+          "p_value_two_sided_spearman": 0.04319136172765447
+        },
+        "ridge_vs_degscore21": {
+          "n": 193,
+          "n_boot": 5000,
+          "delta_pearson_r": 0.0541035734736659,
+          "delta_pearson_ci95": [
+            -0.0026626093735862746,
+            0.12802616174424872
+          ],
+          "p_value_two_sided_pearson": 0.07398520295940812,
+          "delta_spearman_rho": 0.04256893911348558,
+          "delta_spearman_ci95": [
+            -0.02366632499175917,
+            0.1083968716980635
+          ],
+          "p_value_two_sided_spearman": 0.20355928814237154
+        },
+        "ridge_vs_vienna": {
+          "n": 193,
+          "n_boot": 5000,
+          "delta_pearson_r": 0.11395604668086556,
+          "delta_pearson_ci95": [
+            0.039072309680199625,
+            0.1991782681672691
+          ],
+          "p_value_two_sided_pearson": 0.001999600079984003,
+          "delta_spearman_rho": 0.029258586613962856,
+          "delta_spearman_ci95": [
+            -0.0712850962151472,
+            0.12703816415662447
+          ],
+          "p_value_two_sided_spearman": 0.5606878624275144
+        },
+        "hybrid_50C_vs_nullrecurrent": {
+          "n": 193,
+          "n_boot": 5000,
+          "delta_pearson_r": 0.005617144271317209,
+          "delta_pearson_ci95": [
+            -0.019267314676066315,
+            0.02998444893777523
+          ],
+          "p_value_two_sided_pearson": 0.6346730653869226,
+          "delta_spearman_rho": 0.06887819828000652,
+          "delta_spearman_ci95": [
+            0.004220514171563315,
+            0.14166895481051328
+          ],
+          "p_value_two_sided_spearman": 0.03559288142371526
+        },
+        "hybrid_50C_vs_vienna": {
+          "n": 193,
+          "n_boot": 5000,
+          "delta_pearson_r": 0.10528863576591863,
+          "delta_pearson_ci95": [
+            0.04060878360807938,
+            0.17998320704585682
+          ],
+          "p_value_two_sided_pearson": 0.0003999200159968006,
+          "delta_spearman_rho": 0.02248477645424929,
+          "delta_spearman_ci95": [
+            -0.06680470003386112,
+            0.10881624226178911
+          ],
+          "p_value_two_sided_spearman": 0.5846830633873226
+        },
+        "ridge_vs_hybrid_50C": {
+          "n": 193,
+          "n_boot": 5000,
+          "delta_pearson_r": 0.008667410914946938,
+          "delta_pearson_ci95": [
+            -0.01666320988558381,
+            0.038779224111634335
+          ],
+          "p_value_two_sided_pearson": 0.5470905818836233,
+          "delta_spearman_rho": 0.006773810159713567,
+          "delta_spearman_ci95": [
+            -0.054654012907850436,
+            0.06511277470525019
+          ],
+          "p_value_two_sided_spearman": 0.8238352329534093
+        }
+      },
+      "nluc_cds_n69_paired_bootstrap": {
+        "hybrid_pH10_vs_degscore21": {
+          "n": 69,
+          "n_boot": 5000,
+          "delta_pearson_r": 0.03283884988217911,
+          "delta_pearson_ci95": [
+            -0.04186084327600577,
+            0.11053764953801384
+          ],
+          "p_value_two_sided_pearson": 0.3703259348130374,
+          "delta_spearman_rho": 0.01728169528681034,
+          "delta_spearman_ci95": [
+            -0.07735343358847027,
+            0.1161986734371699
+          ],
+          "p_value_two_sided_spearman": 0.738252349530094
+        },
+        "hybrid_pH10_vs_kazuki2": {
+          "n": 69,
+          "n_boot": 5000,
+          "delta_pearson_r": 0.02604357124612211,
+          "delta_pearson_ci95": [
+            -0.03477093420365184,
+            0.08739023545631623
+          ],
+          "p_value_two_sided_pearson": 0.3883223355328934,
+          "delta_spearman_rho": 0.04822798684691265,
+          "delta_spearman_ci95": [
+            -0.03509653976772603,
+            0.1380734837132649
+          ],
+          "p_value_two_sided_spearman": 0.2579484103179364
+        },
+        "hybrid_pH10_vs_nullrecurrent": {
+          "n": 69,
+          "n_boot": 5000,
+          "delta_pearson_r": 0.04840749500039143,
+          "delta_pearson_ci95": [
+            -0.022325538951385573,
+            0.12338736365108015
+          ],
+          "p_value_two_sided_pearson": 0.1819636072785443,
+          "delta_spearman_rho": 0.04446474241870657,
+          "delta_spearman_ci95": [
+            -0.05788774330329486,
+            0.15445677685639997
+          ],
+          "p_value_two_sided_spearman": 0.40671865626874626
+        },
+        "hybrid_50C_vs_degscore21": {
+          "n": 69,
+          "n_boot": 5000,
+          "delta_pearson_r": -0.01629079229638053,
+          "delta_pearson_ci95": [
+            -0.07480108140116491,
+            0.046264028494975094
+          ],
+          "p_value_two_sided_pearson": 0.6374725054989002,
+          "delta_spearman_rho": 0.011180124223602483,
+          "delta_spearman_ci95": [
+            -0.06763727425605043,
+            0.09120905639590636
+          ],
+          "p_value_two_sided_spearman": 0.7890421915616876
+        },
+        "hybrid_50C_vs_kazuki2": {
+          "n": 69,
+          "n_boot": 5000,
+          "delta_pearson_r": -0.02308607093243753,
+          "delta_pearson_ci95": [
+            -0.07399453046155469,
+            0.03304234379235059
+          ],
+          "p_value_two_sided_pearson": 0.4195160967806439,
+          "delta_spearman_rho": 0.042126415783704796,
+          "delta_spearman_ci95": [
+            -0.03107778312394414,
+            0.12125937982062626
+          ],
+          "p_value_two_sided_spearman": 0.266746650669866
+        }
+      }
     }
   },
   "ribonanza_1000_zero_shot": {

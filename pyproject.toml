@@ -52,6 +52,7 @@ dev = ["pytest>=8.0", "maturin>=1.7,<2.0"]
 [project.urls]
 Homepage = "https://github.com/ChimdinduDenalexOrakwue/thermorna"
 Repository = "https://github.com/ChimdinduDenalexOrakwue/thermorna"
+Checkpoints = "https://github.com/ChimdinduDenalexOrakwue/thermorna/releases/tag/v0.1.0-checkpoints"
 Issues = "https://github.com/ChimdinduDenalexOrakwue/thermorna/issues"
 ThermoIDP = "https://github.com/ChimdinduDenalexOrakwue/thermoidp"
 ThermoAb = "https://github.com/ChimdinduDenalexOrakwue/thermoab"

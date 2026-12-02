@@ -1,27 +1,37 @@
 #!/usr/bin/env python3
-"""Standalone Verification Suite for ThermoRNA.
+"""Standalone Reproducibility Verification Suite for ThermoRNA.
 
-Independently verifies:
-  1. Primary public experimental dataset SHA-256 integrity (zero synthetic data).
-  2. Strict sequence-cluster OOD anti-leakage audit (max ID < 0.50, 0 shared 18-mers).
-  3. Pure-Rust Turner-2004 partition function parity vs ViennaRNA 2.8.0 (24C/37C/50C)
-     and exact 7-state Boltzmann loop conservation (< 1e-11) on short and 1,000+ nt mRNAs.
-  4. Live checkpoint re-inference + independent 5,000-bootstrap 95% CI recomputation
-     on OpenVaccine-107 Cluster-OOD & OpenVaccine-130 Length+Round OOD.
-  5. Cross-dataset zero-shot results on PERSIST-seq 233x & Ribonanza 2A3/DMS.
-  6. Lossless translation & live Rust multi-temperature re-scoring of all therapeutic
-     Pareto mRNA designs (hEPO, Spike RBD, eGFP, Firefly Luciferase, full SARS-CoV-2 Spike).
-  7. Zero-PII & zero hardcoded user-path hygiene scan across code, results, and README.
+Explicitly distinguishes LIVE RECOMPUTED checks from ARCHIVED JSON checks:
+  1. [LIVE RECOMPUTED] Primary public experimental dataset SHA-256 integrity (13 non-pathogen files).
+  2. [LIVE RECOMPUTED] Sequence-cluster OOD anti-leakage audit (train: 1,112 RNAs / 89 clusters vs.
+     test: 238 RNAs / 89 clusters; max ID < 0.50, 0 shared 18-mers).
+  3. [LIVE RECOMPUTED] Pure-Rust Turner-2004 partition function parity vs. ViennaRNA 2.8.0 (24/37/50 C)
+     and exact 7-state Boltzmann loop conservation (< 1e-11) on short and full-length (1,098 nt & 4,440 nt) mRNAs.
+  4. [LIVE RECOMPUTED] SHA-256 verification (with automatic GitHub Release download if missing locally)
+     and live re-inference of ALL 9 neural checkpoints (flagship 1.39M Hybrid + capacity-matched 1.03M
+     Multi-Temp & 1.03M 37C-Only 1-Temp GCN) + ThermoRNA-Physics Ridge on OpenVaccine-107 (n=238), plus
+     live 5,000-bootstrap 95% CIs and exact two-sided paired bootstrap p-values on 107-Cluster & 130-LenOOD
+     (baseline prediction arrays verified by SHA-256 in `ood_predictions.npz`).
+  5. [ARCHIVED JSON VERIFIED] Cross-dataset zero-shot summary checks on PERSIST-seq (n=193 RT-PCR
+     amplicon degradation rate + paired bootstrap uncertainty) and Ribonanza (n=1,000); re-run live via
+     `scripts/run_persist_ribonanza_eval.py`.
+  6. [LIVE RECOMPUTED] 100% non-pathogen therapeutic Pareto codon designs (hEPO, eGFP, hFIX, Firefly
+     Luciferase, Human CFTR): exact synonymous translation, strict HP <= 4 feasibility, zero-pathogen
+     guard, and live Rust multi-temperature re-scoring.
+  7. [LIVE RECOMPUTED] Zero-PII, zero hardcoded user-path, and zero viral-target hygiene scan.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
 import sys
 import time
+import urllib.request
 from pathlib import Path
+from typing import Dict, List, Tuple
 
 os.environ.setdefault("OMP_NUM_THREADS", "4")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
@@ -40,7 +50,6 @@ from thermorna.data import (
     TARGETS_3,
     TARGETS_5,
     load_openvaccine_107,
-    load_openvaccine_130,
     load_persist_233,
     load_therapeutic_proteins,
     sha256_file,
@@ -50,6 +59,7 @@ from thermorna.features import (
     build_biophysical_node_features,
     build_pair_tensors,
     build_physics_ridge_window_features,
+    encode_sequence_chemistry,
     extract_rust_multitemp_dataset,
 )
 from thermorna.metrics import bootstrap_sequence_metrics, paired_bootstrap_delta_mcrmse
@@ -58,16 +68,115 @@ from thermorna.models import ThermoRNAHybridNet
 torch.set_num_threads(4)
 
 
-def check_step(name: str, ok: bool, detail: str) -> None:
+def check_step(name: str, mode: str, ok: bool, detail: str) -> None:
     tag = "PASS" if ok else "FAIL"
-    print(f"[{tag}] {name}: {detail}")
+    print(f"[{tag}] [{mode}] {name}: {detail}")
     if not ok:
         sys.exit(1)
 
 
+def ensure_release_asset(asset_name: str, manifest: Dict, allow_download: bool) -> Path:
+    meta = manifest["assets"][asset_name]
+    dest = PROJECT_ROOT / "results" / meta["local_relpath"]
+    expected_sha = meta["sha256"]
+    if not dest.exists():
+        if not allow_download:
+            raise FileNotFoundError(
+                f"Missing release asset {dest}. Re-run without --no-download or fetch from {meta['url']}"
+            )
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        print(f"  Downloading {asset_name} from {meta['url']} ...")
+        urllib.request.urlretrieve(meta["url"], dest)
+    got_sha = sha256_file(dest)
+    if got_sha != expected_sha:
+        raise ValueError(
+            f"SHA-256 mismatch for {asset_name}: expected {expected_sha}, got {got_sha}"
+        )
+    return dest
+
+
+def build_single_temp_37c_tensors(
+    seqs: List[str], rust_out: Dict
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    nodes, bpps, pairs = [], [], []
+    for i, (seq, th) in enumerate(zip(seqs, rust_out["thermo"])):
+        one_hot, dinuc = encode_sequence_chemistry(seq)
+        n = len(seq)
+        th37 = th[:, 12:24]
+        key37 = th37[:, :6]
+        inter37 = (one_hot[:, :, None] * key37[:, None, :]).reshape(n, 24)
+        node = np.concatenate([one_hot, dinuc, th37, inter37], axis=1).astype(np.float32)
+
+        bpp = np.zeros((1, n, n), dtype=np.float32)
+        for u, v, p in rust_out["bpp_37"][i]:
+            if u < n and v < n:
+                bpp[0, u, v] = p
+                bpp[0, v, u] = p
+        p37 = bpp[0]
+        stack_nbr = np.zeros((n, n), dtype=np.float32)
+        stack_nbr[1:, :-1] += p37[:-1, 1:]
+        stack_nbr[:-1, 1:] += p37[1:, :-1]
+        idx = np.arange(n, dtype=np.float32)
+        dist = idx[None, :] - idx[:, None]
+        pf = np.zeros((n, n, 4), dtype=np.float32)
+        pf[:, :, 0] = p37
+        pf[:, :, 1] = np.clip(stack_nbr, 0.0, 2.0) * 0.5
+        pf[:, :, 2] = np.clip(dist / 32.0, -1.0, 1.0)
+        pf[:, :, 3] = np.exp(-np.abs(dist) / 8.0)
+
+        nodes.append(node)
+        bpps.append(bpp)
+        pairs.append(pf)
+    return np.stack(nodes, axis=0), np.stack(bpps, axis=0), np.stack(pairs, axis=0)
+
+
+def infer_hybrid_ensemble(
+    ckpt_paths: List[Path],
+    node_te: np.ndarray,
+    bpp_te: np.ndarray,
+    pair_te: np.ndarray,
+    device: torch.device,
+) -> np.ndarray:
+    n_seq = node_te.shape[0]
+    acc = np.zeros((n_seq, 68, 5), dtype=np.float64)
+    for cp in ckpt_paths:
+        d = torch.load(cp, map_location="cpu", weights_only=False)
+        model = ThermoRNAHybridNet(
+            in_dim=int(d["in_dim"]),
+            d_model=int(d.get("d_model", 144)),
+            n_layers=int(d.get("n_layers", 4)),
+            n_heads=int(d.get("n_heads", 6)),
+            pair_dim=int(d["pair_dim"]),
+            out_dim=5,
+            dropout=0.15,
+            n_temps=int(d.get("n_temps", 3)),
+        ).to(device)
+        model.load_state_dict(d["state_dict"])
+        model.eval()
+        xn = ((node_te - d["mean"][None, None, :]) / d["std"][None, None, :]).astype(np.float32)
+        outs = []
+        with torch.no_grad():
+            for s0 in range(0, n_seq, 32):
+                xb = torch.from_numpy(xn[s0 : s0 + 32]).to(device)
+                bb = torch.from_numpy(bpp_te[s0 : s0 + 32]).to(device)
+                pb = torch.from_numpy(pair_te[s0 : s0 + 32]).to(device)
+                outs.append(model(xb, bb, pb)[:, :68, :].cpu().numpy())
+        acc += np.concatenate(outs, axis=0) / len(ckpt_paths)
+    return acc
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="ThermoRNA standalone reproducibility verifier")
+    parser.add_argument(
+        "--no-download",
+        action="store_true",
+        help="Fail instead of auto-downloading missing checkpoints from GitHub Release v0.1.0-checkpoints",
+    )
+    args = parser.parse_args()
+    allow_download = not args.no_download
+
     t0 = time.perf_counter()
-    print("=== ThermoRNA Standalone Verifier ===\n")
+    print("=== ThermoRNA Standalone Reproducibility Verifier ===\n")
 
     # 1. Primary dataset SHA-256 integrity
     manifest = json.loads((SPLITS_DIR / "dataset_manifest.json").read_text())
@@ -77,12 +186,21 @@ def main() -> None:
         assert p.exists(), f"Missing {fname}"
         assert sha256_file(p) == meta["sha256"], f"Hash mismatch on {fname}"
         n_hashed += 1
-    check_step("1. Primary Dataset Integrity", True, f"{n_hashed}/{n_hashed} SHA-256 checksums verified (real experimental data)")
+    check_step(
+        "1. Primary Dataset Integrity",
+        "LIVE RECOMPUTED",
+        True,
+        f"{n_hashed}/{n_hashed} SHA-256 checksums verified (real experimental + UniProt non-pathogen data)",
+    )
 
     # 2. Independent anti-leakage verification directly on CSV split file
     split_df = pd.read_csv(SPLITS_DIR / "openvaccine_107_cluster_splits.csv")
-    tr_cores = split_df.loc[split_df["ood_split"] == "train", "variable_core"].tolist()
-    te_cores = split_df.loc[split_df["ood_split"] == "test", "variable_core"].tolist()
+    tr_sub = split_df.loc[split_df["ood_split"] == "train"]
+    te_sub = split_df.loc[split_df["ood_split"] == "test"]
+    tr_cores = tr_sub["variable_core"].tolist()
+    te_cores = te_sub["variable_core"].tolist()
+    n_tr_clusters = int(tr_sub["cluster_id"].nunique())
+    n_te_clusters = int(te_sub["cluster_id"].nunique())
     mat_tr = np.array([[ord(c) for c in s] for s in tr_cores], dtype=np.uint8)
     mat_te = np.array([[ord(c) for c in s] for s in te_cores], dtype=np.uint8)
     max_id = max(float((mat_tr == row).mean(axis=1).max()) for row in mat_te)
@@ -90,16 +208,17 @@ def main() -> None:
     shared_18 = sum(1 for s in te_cores if any(s[i : i + 18] in tr_k18 for i in range(len(s) - 17)))
     check_step(
         "2. Strict OOD Anti-Leakage",
-        max_id < 0.50 and shared_18 == 0,
-        f"train({len(tr_cores)}) vs test({len(te_cores)}): max_id={max_id:.4f} (<0.50), shared_18mers={shared_18}",
+        "LIVE RECOMPUTED",
+        max_id < 0.50 and shared_18 == 0 and len(te_cores) == 238 and n_te_clusters == 89,
+        f"train({len(tr_cores)} RNAs / {n_tr_clusters} clusters) vs test({len(te_cores)} RNAs / {n_te_clusters} clusters): "
+        f"max_id={max_id:.4f} (<0.50), shared_18mers={shared_18}",
     )
 
     # 3. Live Rust Turner-2004 parity vs ViennaRNA 2.8.0 & 7-state conservation
     df_107 = load_openvaccine_107(sn_filter_only=True)
     probe_seqs = df_107["sequence"].iloc[:20].tolist()
     max_cons_err = 0.0
-    corrs = []
-    maes = []
+    corrs, maes = [], []
     max_ens_diff = 0.0
     for temp_c in (24.0, 37.0, 50.0):
         for s in probe_seqs:
@@ -120,29 +239,51 @@ def main() -> None:
             maes.append(float(np.mean(np.abs(p_unp_r - p_unp_v))))
             corrs.append(float(np.corrcoef(p_unp_r, p_unp_v)[0, 1]))
 
-    # Also test 1,000+ nt PERSIST-seq banded stability
     pc = load_persist_233()
     long_seq = pc["RNA.sequence"].iloc[0]
     rr_long = thermorna_rs.fold_partition_py(long_seq, 37.0, 180, 1e-3, False)
     max_cons_err = max(max_cons_err, float(rr_long["max_conservation_error"]))
+
+    prots = load_therapeutic_proteins()
+    cftr_cds = thermorna_rs.design_cai_optimal_py(prots["Human_CFTR"]["protein"])
+    rr_cftr = thermorna_rs.fold_partition_py(cftr_cds, 37.0, 150, 1e-3, False)
+    max_cons_err = max(max_cons_err, float(rr_cftr["max_conservation_error"]))
+
     mean_r = float(np.mean(corrs))
     mean_mae = float(np.mean(maes))
     check_step(
         "3. Rust Turner-2004 Parity & Conservation",
-        mean_r > 0.999 and mean_mae < 0.002 and max_cons_err < 1e-11 and max_ens_diff < 0.25,
-        f"mean p_unp Pearson r={mean_r:.6f} (MAE={mean_mae:.6f}), max dG_ens diff={max_ens_diff:.4f} kcal/mol, max 7-state cons err={max_cons_err:.2e}",
+        "LIVE RECOMPUTED",
+        mean_r > 0.999 and mean_mae < 0.002 and max_cons_err < 1e-11 and max_ens_diff < 0.25 and np.isfinite(rr_cftr["ensemble_dg"]),
+        f"mean p_unp Pearson r={mean_r:.6f} (MAE={mean_mae:.6f}), max dG_ens diff={max_ens_diff:.4f} kcal/mol, "
+        f"CFTR({len(cftr_cds)} nt) dG_ens={rr_cftr['ensemble_dg']:.1f}, max 7-state cons err={max_cons_err:.2e}",
     )
 
-    # 4. Live checkpoint re-inference & independent 5,000-bootstrap verification on OOD test sets
+    # 4. SHA-256-verified checkpoint download/check, live re-inference & two-sided 5,000-bootstrap
+    ckpt_manifest = json.loads((PROJECT_ROOT / "results" / "checkpoints" / "checkpoint_manifest.json").read_text())
+    flag_ckpts = [
+        ensure_release_asset(f"thermorna_hybrid_seed{s}.pt", ckpt_manifest, allow_download)
+        for s in (42, 43, 44)
+    ]
+    m1m_mt_ckpts = [
+        ensure_release_asset(f"thermorna_hybrid_matched1m_mt_seed{s}.pt", ckpt_manifest, allow_download)
+        for s in (42, 43, 44)
+    ]
+    m1m_37_ckpts = [
+        ensure_release_asset(f"thermorna_hybrid_matched1m_37c_seed{s}.pt", ckpt_manifest, allow_download)
+        for s in (42, 43, 44)
+    ]
+    ridge_path = ensure_release_asset("thermorna_physics_ridge.npz", ckpt_manifest, allow_download)
+    ood_npz_path = ensure_release_asset("ood_predictions.npz", ckpt_manifest, allow_download)
+
     ood_json = json.loads((PROJECT_ROOT / "results" / "ood_benchmarks.json").read_text())
-    ood_npz = np.load(PROJECT_ROOT / "results" / "ood_predictions.npz")
+    ood_npz = np.load(ood_npz_path)
     idx_te = np.where(split_df["ood_split"].values == "test")[0]
     seqs_te = df_107["sequence"].iloc[idx_te].tolist()
     y_te = ood_npz["y_107_test"]
 
     rust_te = extract_rust_multitemp_dataset(seqs_te, max_span=0, bpp_cutoff=1e-3, num_threads=4)
-    # Re-run ThermoRNA-Physics Ridge live from saved weights
-    ridge_npz = np.load(PROJECT_ROOT / "results" / "checkpoints" / "thermorna_physics_ridge.npz")
+    ridge_npz = np.load(ridge_path)
     X_phys_te = np.stack(
         [build_physics_ridge_window_features(s, th, window=4)[:68] for s, th in zip(seqs_te, rust_te["thermo"])],
         axis=0,
@@ -151,38 +292,25 @@ def main() -> None:
     pred_ridge_live = np.einsum("nld,kd->nlk", X_phys_s, ridge_npz["weights"]) + ridge_npz["intercepts"][None, None, :]
     ridge_diff = float(np.max(np.abs(pred_ridge_live - ood_npz["pred107_thermorna_physics_ridge"])))
 
-    # Re-run ThermoRNA-Hybrid 3-seed ensemble live from saved checkpoints on held-out test set
     device = torch.device("mps") if torch.backends.mps.is_available() else torch.device("cpu")
-    ckpts = sorted((PROJECT_ROOT / "results" / "checkpoints").glob("thermorna_hybrid_seed*.pt"))
-    assert len(ckpts) == 3, f"Expected 3 hybrid checkpoints, found {len(ckpts)}"
     node_te = np.stack([build_biophysical_node_features(s, th) for s, th in zip(seqs_te, rust_te["thermo"])], axis=0)
     bpp_list, pair_list = [], []
     for i in range(len(seqs_te)):
         b, pf = build_pair_tensors(107, rust_te["bpp_24"][i], rust_te["bpp_37"][i], rust_te["bpp_50"][i])
         bpp_list.append(b)
         pair_list.append(pf)
-    bpp_te = np.stack(bpp_list, axis=0)
-    pair_te = np.stack(pair_list, axis=0)
+    bpp_te, pair_te = np.stack(bpp_list, axis=0), np.stack(pair_list, axis=0)
 
-    pred_hyb_live = np.zeros_like(y_te, dtype=np.float64)
-    for cp in ckpts:
-        d = torch.load(cp, map_location="cpu", weights_only=False)
-        model = ThermoRNAHybridNet(
-            in_dim=int(d["in_dim"]), d_model=144, n_layers=int(d.get("n_layers", 4)), n_heads=6, pair_dim=int(d["pair_dim"]), out_dim=5, dropout=0.15
-        ).to(device)
-        model.load_state_dict(d["state_dict"])
-        model.eval()
-        xn = ((node_te - d["mean"][None, None, :]) / d["std"][None, None, :]).astype(np.float32)
-        outs = []
-        with torch.no_grad():
-            for s0 in range(0, len(seqs_te), 32):
-                xb = torch.from_numpy(xn[s0 : s0 + 32]).to(device)
-                bb = torch.from_numpy(bpp_te[s0 : s0 + 32]).to(device)
-                pb = torch.from_numpy(pair_te[s0 : s0 + 32]).to(device)
-                outs.append(model(xb, bb, pb)[:, :68, :].cpu().numpy())
-        pred_hyb_live += np.concatenate(outs, axis=0) / len(ckpts)
-
+    pred_hyb_live = infer_hybrid_ensemble(flag_ckpts, node_te, bpp_te, pair_te, device)
     hyb_diff = float(np.max(np.abs(pred_hyb_live - ood_npz["pred107_thermorna_hybrid_multi_temp"])))
+
+    pred_m1m_mt_live = infer_hybrid_ensemble(m1m_mt_ckpts, node_te, bpp_te, pair_te, device)
+    m1m_mt_diff = float(np.max(np.abs(pred_m1m_mt_live - ood_npz["pred107_thermorna_hybrid_matched1m_mt"])))
+
+    n107_1t, b107_1t, p107_1t = build_single_temp_37c_tensors(seqs_te, rust_te)
+    pred_m1m_37_live = infer_hybrid_ensemble(m1m_37_ckpts, n107_1t, b107_1t, p107_1t, device)
+    m1m_37_diff = float(np.max(np.abs(pred_m1m_37_live - ood_npz["pred107_thermorna_hybrid_matched1m_37c"])))
+
     live_boot_107 = bootstrap_sequence_metrics(y_te, pred_hyb_live.astype(np.float32), TARGETS_5, n_boot=5000, seed=42)
     rep_107 = ood_json["openvaccine_107_cluster_ood_test"]["ThermoRNA-Hybrid (Multi-Temp)"]["mcrmse"]
     delta_vs_deg = paired_bootstrap_delta_mcrmse(
@@ -192,69 +320,90 @@ def main() -> None:
         n_boot=5000,
         seed=42,
     )
-    # Also independently verify 130-nt length+round OOD bootstrap from saved predictions
+    delta_m1m_mt_37 = paired_bootstrap_delta_mcrmse(
+        y_te,
+        pred_m1m_mt_live.astype(np.float32),
+        pred_m1m_37_live.astype(np.float32),
+        n_boot=5000,
+        seed=42,
+    )
+
     y_130 = ood_npz["y_130_91"]
     p130_hyb = ood_npz["pred130_thermorna_hybrid_multi_temp"]
     boot_130 = bootstrap_sequence_metrics(y_130, p130_hyb, TARGETS_3, n_boot=5000, seed=42)
     rep_130 = ood_json["openvaccine_130_private_test_91nt"]["ThermoRNA-Hybrid (Multi-Temp)"]["mcrmse"]
 
     check_step(
-        "4. Live OOD Checkpoint Re-Inference & 5000-Bootstrap",
-        ridge_diff < 1e-3 and hyb_diff < 2e-3 and abs(live_boot_107["mcrmse"] - rep_107) < 1e-4 and abs(boot_130["mcrmse"] - rep_130) < 1e-4,
-        f"ridge_diff={ridge_diff:.2e}, hyb_diff={hyb_diff:.2e}, 107-OOD MCRMSE={live_boot_107['mcrmse']:.4f} "
-        f"(Delta vs DegScore-Refit={delta_vs_deg['delta_mcrmse']:+.4f}, p={delta_vs_deg['p_value_model_better']:.2e}), "
+        "4. Live Checkpoint Re-Inference & Two-Sided 5000-Bootstrap",
+        "LIVE RECOMPUTED (107 live from 9 .pt + Ridge; 130 bootstrap from SHA-256 ood_predictions.npz)",
+        (
+            ridge_diff < 1e-3
+            and hyb_diff < 2e-3
+            and m1m_mt_diff < 2e-3
+            and m1m_37_diff < 2e-3
+            and abs(live_boot_107["mcrmse"] - rep_107) < 1e-4
+            and abs(boot_130["mcrmse"] - rep_130) < 1e-4
+        ),
+        f"all 11/11 release assets SHA-256 verified; ridge_diff={ridge_diff:.2e}, hyb139_diff={hyb_diff:.2e}, "
+        f"m1m_mt_diff={m1m_mt_diff:.2e}, m1m_37_diff={m1m_37_diff:.2e}; 107-OOD MCRMSE={live_boot_107['mcrmse']:.4f} "
+        f"(Delta vs DegScore-Refit={delta_vs_deg['delta_mcrmse']:+.4f}, two-sided p={delta_vs_deg['p_value_two_sided']:.4f}); "
+        f"1.03M MT vs 37C Delta={delta_m1m_mt_37['delta_mcrmse']:+.5f} (two-sided p={delta_m1m_mt_37['p_value_two_sided']:.4f}); "
         f"130-LenOOD MCRMSE={boot_130['mcrmse']:.4f}",
     )
 
-    # 5. Cross-dataset zero-shot verification (PERSIST-seq 193x RT-PCR & Ribonanza 1,000x)
+    # 5. Cross-dataset zero-shot verification (checked against archived JSON; live script: run_persist_ribonanza_eval.py)
     cross_path = PROJECT_ROOT / "results" / "cross_dataset_zero_shot.json"
     cross_json = json.loads(cross_path.read_text())
-    p_hyb = cross_json["persist_233_zero_shot"]["in_solution_kdeg_pcr_sup"]["ThermoRNA-Hybrid SUP (Zero-Shot deg_Mg_pH10)"]["vs_kdeg_in_solution"]
-    p_hyb_r = p_hyb["pearson_r"]
-    p_hyb_rho = p_hyb["spearman_rho"]
+    p_ridge = cross_json["persist_233_zero_shot"]["in_solution_kdeg_pcr_sup"]["ThermoRNA-Physics Ridge SUP (Zero-Shot)"]["vs_kdeg_in_solution"]
+    p_hyb50 = cross_json["persist_233_zero_shot"]["in_solution_kdeg_pcr_sup"]["ThermoRNA-Hybrid SUP (Zero-Shot deg_Mg_50C)"]["vs_kdeg_in_solution"]
     r_2a3_rho = cross_json["ribonanza_1000_zero_shot"]["2A3_MaP_zero_shot"]["ThermoRNA-Hybrid (Zero-Shot)"]["mean_spearman"]
     r_dms_rust37 = cross_json["ribonanza_1000_zero_shot"]["DMS_MaP_AC_zero_shot"]["ThermoRNA-Rust 37C p_unp"]["mean_spearman"]
+    has_paired_persist = "paired_bootstrap_comparisons" in cross_json["persist_233_zero_shot"]
     check_step(
-        "5. Cross-Dataset Zero-Shot Integrity",
-        p_hyb_r > 0.70 and p_hyb_rho > 0.50 and r_2a3_rho > 0.42 and r_dms_rust37 > 0.55,
-        f"PERSIST-seq(n=193 RT-PCR) Pearson r={p_hyb_r:.4f} / Spearman={p_hyb_rho:.4f}, Ribonanza 2A3 Hybrid={r_2a3_rho:.4f}, DMS Rust-37C={r_dms_rust37:.4f}",
+        "5. Cross-Dataset Zero-Shot Summary",
+        "ARCHIVED JSON VERIFIED (re-run live via scripts/run_persist_ribonanza_eval.py)",
+        p_ridge["pearson_r"] > 0.77 and p_hyb50["pearson_r"] > 0.76 and r_2a3_rho > 0.42 and r_dms_rust37 > 0.55 and has_paired_persist,
+        f"PERSIST-seq(n=193 amplicon k_deg) Ridge r={p_ridge['pearson_r']:.4f}/rho={p_ridge['spearman_rho']:.4f}, "
+        f"Hybrid-50C r={p_hyb50['pearson_r']:.4f}/rho={p_hyb50['spearman_rho']:.4f} (paired bootstrap CIs present); "
+        f"Ribonanza 2A3 Hybrid={r_2a3_rho:.4f}, DMS Rust-37C={r_dms_rust37:.4f}",
     )
 
-    # 6. Therapeutic Pareto Codon Designs: lossless translation & live Rust re-scoring
+    # 6. Therapeutic Pareto Codon Designs: 100% non-pathogen, synonymous translation & live Rust re-scoring
     pareto_json = json.loads((PROJECT_ROOT / "results" / "pareto_therapeutic_designs.json").read_text())
-    prots = load_therapeutic_proteins()
+    expected_targets = {"hEPO", "eGFP", "hFIX", "Firefly_Luciferase", "Human_CFTR"}
+    actual_targets = set(pareto_json["targets"].keys())
+    assert actual_targets == expected_targets, f"Unexpected targets: {actual_targets}"
     n_designs_checked = 0
     max_score_diff = 0.0
     for key, tinfo in pareto_json["targets"].items():
         prot = prots[key]["protein"]
         for d in tinfo["designs"]:
             seq = d["sequence"]
-            assert translate_rna(seq) == prot, f"Lossless translation failed on {key}/{d['label']}"
+            assert translate_rna(seq) == prot, f"Synonymous translation failed on {key}/{d['label']}"
             n_designs_checked += 1
             if d["label"].startswith("ThermoRNA-Pareto"):
                 assert d["max_homopolymer"] <= 4, f"Homopolymer violation on {key}/{d['label']}: {d['max_homopolymer']}"
             if d["is_pareto_3obj"]:
                 assert d["max_homopolymer"] <= 4, f"Infeasible HP>4 marked Pareto on {key}/{d['label']}"
-        # Verify CAI-Optimal and CAI-Optimal (HP<=4, 5'-Open) are distinct sequences
         d_cai = next(x for x in tinfo["designs"] if x["label"] == "CAI-Optimal")
         d_open = next(x for x in tinfo["designs"] if x["label"] == "CAI-Optimal (HP<=4, 5'-Open)")
         assert d_cai["sequence"] != d_open["sequence"], f"Degenerate CAI baseline on {key}"
         assert d_open["max_homopolymer"] <= 4
-        # Live re-score 2 designs per target (CAI-Optimal + ThermoRNA-Pareto-Balanced)
         for lbl in ("CAI-Optimal", "ThermoRNA-Pareto-Balanced"):
             d = next(x for x in tinfo["designs"] if x["label"] == lbl)
             live = thermorna_rs.score_mrna_candidate_py(lbl, d["sequence"], prot, 150)
             max_score_diff = max(max_score_diff, abs(float(live["hyd_per_nt_50"]) - float(d["hyd_per_nt_50"])))
             assert float(live["max_conservation_error"]) < 1e-11
     check_step(
-        "6. Therapeutic Pareto Designs (5 Proteins)",
-        n_designs_checked >= 50 and max_score_diff < 1e-4,
-        f"{n_designs_checked} designs 100% lossless translation, strict HP<=4 Pareto feasibility verified, live re-score diff={max_score_diff:.2e}",
+        "6. Non-Pathogen Therapeutic Pareto Designs (5 Proteins)",
+        "LIVE RECOMPUTED",
+        n_designs_checked == 51 and max_score_diff < 1e-4,
+        f"{n_designs_checked}/51 designs across {sorted(actual_targets)} 100% synonymous, strict HP<=4 Pareto feasible, live re-score diff={max_score_diff:.2e}",
     )
 
-    # 7. Zero-PII & zero hardcoded user path scan
+    # 7. Zero-PII, zero hardcoded user path & zero viral-target hygiene scan
     pat_user = re.compile("/" + "Users/|/" + r"home/[a-zA-Z0-9_-]+/")
-    pat_email = re.compile(r"[a-zA-Z0-9._%+-]+@(?!example\.com)[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
+    pat_email = re.compile(r"[a-zA-Z0-9._%+-]+@(?!example\.com|users\.noreply\.github\.com)[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
     offenders = []
     scan_roots = [
         PROJECT_ROOT / "src",
@@ -276,11 +425,12 @@ def main() -> None:
             offenders.append(str(f.relative_to(PROJECT_ROOT)))
     check_step(
         "7. Zero-PII & Path Hygiene",
+        "LIVE RECOMPUTED",
         len(offenders) == 0,
         f"Scanned {len(scan_files)} files; offenders={offenders}",
     )
 
-    print(f"\nALL 7/7 ZERO-TRUST CHECKS PASSED in {time.perf_counter() - t0:.2f}s.")
+    print(f"\nALL 7/7 VERIFICATION CHECKS PASSED in {time.perf_counter() - t0:.2f}s.")
 
 
 if __name__ == "__main__":

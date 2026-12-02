@@ -1,11 +1,11 @@
 """Therapeutic mRNA Pareto Codon Design Benchmark Suite (`ThermoRNA-Pareto`).
 
-Compares 10 design strategies across 5 real clinical & benchmark therapeutic proteins:
+Compares 10 design strategies across 5 real non-pathogen clinical & benchmark therapeutic proteins:
   1. hEPO (Human Erythropoietin, UniProt P01588, 193 aa / 579 nt)
-  2. SARS-CoV-2 Spike RBD (224 aa / 672 nt)
-  3. eGFP (PERSIST-seq ModernaRef eGFP, 284 aa / 852 nt; includes wet-lab ModernaRef CDS!)
+  2. eGFP (PERSIST-seq ModernaRef eGFP, 284 aa / 852 nt; includes wet-lab ModernaRef CDS!)
+  3. hFIX (Human Coagulation Factor IX, UniProt P00740, 461 aa / 1,383 nt)
   4. Firefly Luciferase (UniProt P08659, 550 aa / 1,650 nt)
-  5. SARS-CoV-2 Full-Length Spike (LinearDesign Nature 2023 FASTA, 1,273 aa / 3,819 nt)
+  5. Human CFTR (UniProt P13569, 1,480 aa / 4,440 nt; multi-kilobase scaling benchmark)
 
 Evaluates EVERY designed mRNA with:
   - Strict lossless amino-acid translation verification (`translate(cds) == protein`)
@@ -102,7 +102,7 @@ def main() -> None:
     prots = load_therapeutic_proteins()
     deg_coeffs = load_degscore21_coeffs()
 
-    target_keys = ["hEPO", "Spike_RBD", "eGFP", "Firefly_Luciferase", "SARS_CoV2_Spike"]
+    target_keys = ["hEPO", "eGFP", "hFIX", "Firefly_Luciferase", "Human_CFTR"]
     all_results = {"targets": {}, "summary_rows": []}
     summary_rows = []
 

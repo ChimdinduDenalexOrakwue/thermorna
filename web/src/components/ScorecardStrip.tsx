@@ -68,17 +68,17 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
         </div>
       </div>
 
-      {/* 2. 50°C heat resilience */}
+      {/* 2. Modeled 50°C stability */}
       <div className="scorecard-card">
         <div className="scorecard-label-row">
-          <span className="scorecard-label">50°C heat resilience</span>
+          <span className="scorecard-label">Modeled 50°C stability</span>
           <InfoTooltip
-            ariaLabel="About 50 degree heat resilience"
+            ariaLabel="About modeled 50 degree stability estimate"
             align="left"
             content={
               isCustom
-                ? `Estimated 50°C in-solution shelf-life index versus typical unstructured mRNA; retains ${retained50Pct}% paired backbone at 50°C (${aup50Pct.toFixed(1)}% exposed).`
-                : `Estimated 50°C in-solution shelf-life gain vs. standard human-codon mRNA; retains ${retained50Pct}% paired backbone at 50°C (${aup50Pct.toFixed(1)}% exposed).`
+                ? `Modeled computational estimate of relative 50°C in-solution hydrolysis stability vs. typical unstructured mRNA (in silico estimate, not wet-lab storage validation); retains ${retained50Pct}% paired backbone at 50°C (${aup50Pct.toFixed(1)}% exposed).`
+                : `Modeled computational estimate of relative 50°C in-solution stability vs. standard CAI-Optimal mRNA (in silico estimate, not wet-lab storage validation); retains ${retained50Pct}% paired backbone at 50°C (${aup50Pct.toFixed(1)}% exposed).`
             }
           />
         </div>
@@ -86,7 +86,7 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
           <span className={`scorecard-val mono ${shelfLife50x >= 1.1 ? 'tone-pine' : 'tone-ink'}`}>
             {shelfLife50x.toFixed(2)}×
           </span>
-          <span className="scorecard-delta">shelf life</span>
+          <span className="scorecard-delta">modeled est.</span>
         </div>
         <div className="scorecard-track" aria-hidden="true">
           <div

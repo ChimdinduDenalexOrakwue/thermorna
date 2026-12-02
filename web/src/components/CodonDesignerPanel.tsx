@@ -17,7 +17,7 @@ interface CodonDesignerPanelProps {
   onChangeGoal: (goal: DesignGoalId) => void;
 }
 
-const PANEL_ORDER: TargetId[] = ['hEPO', 'eGFP', 'SARS_CoV2_Spike', 'Firefly_Luciferase'];
+const PANEL_ORDER: TargetId[] = ['hEPO', 'eGFP', 'Firefly_Luciferase', 'Human_CFTR'];
 
 export function CodonDesignerPanel({
   activeTargetId,
@@ -68,9 +68,9 @@ export function CodonDesignerPanel({
   }> = [
     {
       id: 'cold_chain',
-      title: 'Cold-chain shelf life',
+      title: 'Modeled 50°C stability',
       gain: `${coldChainPt.relHalfLife50.toFixed(2)}×`,
-      tooltip: `${coldChainPt.label}: Human CAI ${coldChainPt.cai.toFixed(3)}, 37°C/50°C exposure ${(coldChainPt.aup37 * 100).toFixed(1)}% / ${(coldChainPt.aup50 * 100).toFixed(1)}%, 5' start gate ${coldChainPt.dg5pInit.toFixed(1)} kcal/mol, max homopolymer ${coldChainPt.maxHomopolymer}.`,
+      tooltip: `${coldChainPt.label} (in silico modeled estimate): Human CAI ${coldChainPt.cai.toFixed(3)}, 37°C/50°C exposure ${(coldChainPt.aup37 * 100).toFixed(1)}% / ${(coldChainPt.aup50 * 100).toFixed(1)}%, 5' start gate ${coldChainPt.dg5pInit.toFixed(1)} kcal/mol, max homopolymer ${coldChainPt.maxHomopolymer}.`,
     },
     {
       id: 'balanced',
@@ -131,7 +131,7 @@ export function CodonDesignerPanel({
           <InfoTooltip
             ariaLabel="About target and design goal"
             align="left"
-            content="Choose a clinical mRNA priority along the synonymous trade-off (Pareto) frontier. All candidates translate to the exact same amino-acid sequence while balancing 50°C shelf life against human codon readability (Codon Adaptation Index, CAI)."
+            content="Choose a design priority along the synonymous trade-off (Pareto) frontier. All candidates are in silico designs translating to the exact same amino-acid sequence while balancing modeled 50°C in-solution stability against human codon readability (Codon Adaptation Index, CAI)."
           />
         </div>
 
@@ -229,15 +229,15 @@ export function CodonDesignerPanel({
         </div>
       </div>
 
-      {/* Right Panel: 2. Shelf life vs. readability frontier (2×2 SVG) */}
+      {/* Right Panel: 2. Modeled 50°C stability vs. readability frontier (2×2 SVG) */}
       <div className="plate frontier-plate">
         <div className="plate-header" style={{ marginBottom: 10 }}>
           <div className="plate-title-with-tip">
-            <h3 className="plate-title">2. Shelf life vs. readability frontier</h3>
+            <h3 className="plate-title">2. Modeled 50°C stability vs. readability frontier</h3>
             <InfoTooltip
               ariaLabel="About Pareto frontier plot"
               align="left"
-              content="Verified 50°C shelf-life gain (Y-axis) vs. Human Codon Adaptation Index CAI (X-axis) across all four clinical targets. Click any protein panel or node to inspect."
+              content="Modeled 50°C relative in-solution stability (computational mechanistic estimate, Y-axis) vs. Human Codon Adaptation Index CAI (X-axis) across four non-pathogen therapeutic and reference proteins. All candidates are in silico designs requiring prospective experimental validation."
             />
           </div>
 
@@ -254,7 +254,7 @@ export function CodonDesignerPanel({
             width="100%"
             style={{ display: 'block' }}
             role="img"
-            aria-label="Two by two Pareto frontier chart of 50 degree Celsius shelf life gain versus Human CAI across hEPO, eGFP, SARS-CoV-2 Spike, and Firefly Luciferase"
+            aria-label="Two by two Pareto frontier chart of modeled 50 degree Celsius relative stability versus Human CAI across hEPO, eGFP, Firefly Luciferase, and Human CFTR"
             onMouseLeave={() => setHoveredPoint(null)}
           >
             {PANEL_ORDER.map((tid, idx) => {

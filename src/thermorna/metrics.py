@@ -137,7 +137,12 @@ def paired_bootstrap_delta_mcrmse(
     n_boot: int = 5000,
     seed: int = 42,
 ) -> Dict[str, float]:
-    """Paired sequence-level bootstrap test for Delta-MCRMSE = MCRMSE(model) - MCRMSE(baseline)."""
+    """Two-sided paired sequence-level bootstrap test for Delta-MCRMSE = MCRMSE(model) - MCRMSE(baseline).
+
+    Reports the point difference, 95% percentile bootstrap confidence interval, and
+    exact two-sided paired bootstrap p-value `2 * (min(n_ge, n_le) + 1) / (n_boot + 1)`
+    (capped at 1.0; minimum resolvable two-sided p = 2 / (n_boot + 1) = 4.0e-4 at n_boot = 5,000).
+    """
     n_seq = y_true.shape[0]
     mse_m = np.mean((y_true - pred_model) ** 2, axis=1)
     mse_b = np.mean((y_true - pred_baseline) ** 2, axis=1)
@@ -147,12 +152,59 @@ def paired_bootstrap_delta_mcrmse(
     mc_b = np.sqrt(mse_b[idx].mean(axis=1)).mean(axis=1)
     delta = mc_m - mc_b
     pt_delta = float(np.sqrt(mse_m.mean(axis=0)).mean() - np.sqrt(mse_b.mean(axis=0)).mean())
-    p_val = float(np.mean(delta >= 0.0))
+    n_ge = int(np.sum(delta >= 0.0))
+    n_le = int(np.sum(delta <= 0.0))
+    p_two_sided = float(min(1.0, 2.0 * (min(n_ge, n_le) + 1) / (n_boot + 1)))
     return {
         "delta_mcrmse": pt_delta,
         "ci95_low": float(np.percentile(delta, 2.5)),
         "ci95_high": float(np.percentile(delta, 97.5)),
-        "p_value_model_better": max(p_val, 1.0 / (n_boot + 1)),
+        "p_value_two_sided": p_two_sided,
+        "n_boot": int(n_boot),
+        "n_boot_ge_zero": n_ge,
+        "n_boot_le_zero": n_le,
+    }
+
+
+def paired_bootstrap_delta_corr_1d(
+    y_true: np.ndarray,
+    pred_a: np.ndarray,
+    pred_b: np.ndarray,
+    n_boot: int = 5000,
+    seed: int = 42,
+) -> Dict[str, object]:
+    """Two-sided paired bootstrap comparison of Pearson r and Spearman rho (model A minus model B)."""
+    y_true = np.asarray(y_true, dtype=np.float64)
+    pred_a = np.asarray(pred_a, dtype=np.float64)
+    pred_b = np.asarray(pred_b, dtype=np.float64)
+    mask = np.isfinite(y_true) & np.isfinite(pred_a) & np.isfinite(pred_b)
+    y_true, pred_a, pred_b = y_true[mask], pred_a[mask], pred_b[mask]
+    n = len(y_true)
+    r_a, r_b = float(pearsonr(y_true, pred_a)[0]), float(pearsonr(y_true, pred_b)[0])
+    s_a, s_b = float(spearmanr(y_true, pred_a)[0]), float(spearmanr(y_true, pred_b)[0])
+    rng = np.random.default_rng(seed)
+    dr = np.empty(n_boot, dtype=np.float64)
+    ds = np.empty(n_boot, dtype=np.float64)
+    for b in range(n_boot):
+        idx = rng.integers(0, n, size=n)
+        yt, pa, pb = y_true[idx], pred_a[idx], pred_b[idx]
+        if np.std(yt) > 1e-12 and np.std(pa) > 1e-12 and np.std(pb) > 1e-12:
+            dr[b] = pearsonr(yt, pa)[0] - pearsonr(yt, pb)[0]
+            ds[b] = spearmanr(yt, pa)[0] - spearmanr(yt, pb)[0]
+        else:
+            dr[b] = 0.0
+            ds[b] = 0.0
+    p_r = float(min(1.0, 2.0 * (min(int(np.sum(dr >= 0.0)), int(np.sum(dr <= 0.0))) + 1) / (n_boot + 1)))
+    p_s = float(min(1.0, 2.0 * (min(int(np.sum(ds >= 0.0)), int(np.sum(ds <= 0.0))) + 1) / (n_boot + 1)))
+    return {
+        "n": int(n),
+        "n_boot": int(n_boot),
+        "delta_pearson_r": r_a - r_b,
+        "delta_pearson_ci95": [float(np.percentile(dr, 2.5)), float(np.percentile(dr, 97.5))],
+        "p_value_two_sided_pearson": p_r,
+        "delta_spearman_rho": s_a - s_b,
+        "delta_spearman_ci95": [float(np.percentile(ds, 2.5)), float(np.percentile(ds, 97.5))],
+        "p_value_two_sided_spearman": p_s,
     }
 
 

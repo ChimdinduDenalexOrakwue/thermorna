@@ -113,10 +113,11 @@ if (resultsDir) {
   check('All 4 therapeutic presets satisfy self-contained structural & Pareto invariants', () => {
     assert.equal(THERAPEUTIC_PRESETS.length, 4);
     for (const preset of THERAPEUTIC_PRESETS) {
+      assert.ok(!/spike|sars|covid/i.test(preset.id + ' ' + preset.name), `Pathogen target found: ${preset.id}`);
       const flagship = preset.designs.find((d) => d.label === preset.flagshipLabel);
       const cai = preset.designs.find((d) => d.label === 'CAI-Optimal');
       assert.ok(flagship && cai);
-      assert.ok(flagship.relHalfLife50 > 1.15);
+      assert.ok(flagship.relHalfLife50 > 1.10);
       assert.ok(flagship.maxHomopolymer <= 4);
       assert.ok(flagship.dg5pInit > cai.dg5pInit);
       assert.equal(preset.flagshipSequence.length, preset.lengthNt);

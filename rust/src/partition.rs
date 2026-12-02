@@ -97,7 +97,7 @@ pub fn fold_partition(
     };
 
     // Estimate per-nucleotide Boltzmann rescale factor sigma so Z_scaled stays O(1..1e20)
-    // and never overflows f64 even for 4,000+ nt full-length mRNAs.
+    // and never overflows f64 even for 4,400+ nt stabilized full-length mRNAs across 24C-50C.
     let (mfe_dg, mfe_structure) = if compute_mfe {
         let mfe = crate::mfe::fold_mfe(seq, params, if max_span == 0 { 0 } else { w });
         (mfe.mfe_dg, mfe.structure)
@@ -113,6 +113,51 @@ pub fn fold_partition(
         let t_factor = (1.0 - 0.014 * (params.temp_c - 37.0)).clamp(0.35, 1.35);
         (-15.0 - 45.0 * gc) * t_factor
     };
+
+    if let Some(res) = fold_partition_with_scale(
+        &norm,
+        &enc,
+        params,
+        w,
+        bpp_cutoff,
+        dg_per_nt_est,
+        mfe_dg,
+        mfe_structure.clone(),
+        !compute_mfe,
+    ) {
+        return res;
+    }
+
+    // Automatic overflow/underflow guard: calibrate sigma from exact banded MFE and re-run.
+    let mfe = crate::mfe::fold_mfe(seq, params, if max_span == 0 { 0 } else { w });
+    let cal_dg_per_nt = (mfe.mfe_dg * 100.0 / (n as f64)).min(-10.0) * 1.07;
+    fold_partition_with_scale(
+        &norm,
+        &enc,
+        params,
+        w,
+        bpp_cutoff,
+        cal_dg_per_nt,
+        if compute_mfe { mfe.mfe_dg } else { 0.0 },
+        if compute_mfe { mfe.structure } else { String::new() },
+        false,
+    )
+    .expect("MFE-calibrated partition function must remain finite")
+}
+
+#[allow(clippy::too_many_arguments)]
+fn fold_partition_with_scale(
+    norm: &[u8],
+    enc: &[u8],
+    params: &EnergyParams,
+    w: usize,
+    bpp_cutoff: f64,
+    dg_per_nt_est: f64,
+    mfe_dg: f64,
+    mfe_structure: String,
+    allow_bailout: bool,
+) -> Option<PartitionResult> {
+    let n = enc.len();
     // Multiply every base by sigma = exp(dg_per_nt_est / rt_dcal) < 1 so Z_scaled = Z_true * sigma^n
     let log_sigma = dg_per_nt_est * params.inv_rt_dcal;
     let sigma = log_sigma.exp();
@@ -149,14 +194,14 @@ pub fn fold_partition(
                 continue;
             }
             let id = idx(i, j);
-            let e_hp = params.hairpin_energy(&norm, &enc, i, j, pt);
+            let e_hp = params.hairpin_energy(norm, enc, i, j, pt);
             w_hp[id] = params.boltzmann(e_hp) * sigma_pow[d + 1];
-            w_ext[id] = params.boltzmann(params.exterior_branch_energy(&enc, i, j, pt));
+            w_ext[id] = params.boltzmann(params.exterior_branch_energy(enc, i, j, pt));
             if i > 0 && j + 1 < n {
-                w_ml_br[id] = params.boltzmann(params.multiloop_branch_energy(&enc, i, j, pt));
+                w_ml_br[id] = params.boltzmann(params.multiloop_branch_energy(enc, i, j, pt));
             }
             if d >= 2 * (TURN + 2) + 1 {
-                w_ml_cl[id] = params.boltzmann(params.multiloop_closing_energy(&enc, i, j, pt)) * sigma2;
+                w_ml_cl[id] = params.boltzmann(params.multiloop_closing_energy(enc, i, j, pt)) * sigma2;
             }
         }
     }
@@ -186,7 +231,7 @@ pub fn fold_partition(
                         }
                         let cpt = pair_type(enc[p], enc[q]);
                         let e_int = params.interior_loop_energy(
-                            &enc,
+                            enc,
                             i,
                             j,
                             p,
@@ -282,6 +327,9 @@ pub fn fold_partition(
     }
 
     let z = q_pre[n];
+    if allow_bailout && (!z.is_finite() || z <= 1e-250 || z >= 1e250) {
+        return None;
+    }
     let inv_z = if z > 0.0 { 1.0 / z } else { 0.0 };
     // True ensemble free energy: -RT * (ln(Z_scaled) - n * ln(sigma))
     let ensemble_dg = if z > 0.0 {
@@ -439,7 +487,7 @@ pub fn fold_partition(
                     }
                     let cpt = pair_type(enc[p], enc[q]);
                     let e_int = params.interior_loop_energy(
-                        &enc,
+                        enc,
                         i,
                         j,
                         p,
@@ -467,7 +515,7 @@ pub fn fold_partition(
                             if qb_inner2 != 0.0 {
                                 let pt_in2 = pair_type(enc[p + 1], enc[q - 1]);
                                 let e_st2 = params.interior_loop_energy(
-                                    &enc,
+                                    enc,
                                     p,
                                     q,
                                     p + 1,
@@ -549,7 +597,12 @@ pub fn fold_partition(
         let sum_unp_k = p_ext[k] + p_hp[k] + p_bulge[k] + p_int[k] + p_ml[k];
         let total = sum_unp_k + p_paired[k];
         let err = (total - 1.0).abs();
-        if err > max_conservation_error {
+        if !err.is_finite() {
+            if allow_bailout {
+                return None;
+            }
+            max_conservation_error = f64::INFINITY;
+        } else if err > max_conservation_error {
             max_conservation_error = err;
         }
         let pu = (1.0 - p_paired[k]).clamp(0.0, 1.0);
@@ -565,7 +618,11 @@ pub fn fold_partition(
     let ensemble_diversity = 2.0 * (sum_p - sum_p2).max(0.0);
     let aup = sum_unp / (n as f64);
 
-    PartitionResult {
+    if allow_bailout && (!ensemble_dg.is_finite() || max_conservation_error > 1e-9) {
+        return None;
+    }
+
+    Some(PartitionResult {
         length: n,
         temp_c: params.temp_c,
         max_span: w,
@@ -589,5 +646,5 @@ pub fn fold_partition(
         p_pair_5p,
         p_pair_3p,
         bpp_sparse,
-    }
+    })
 }

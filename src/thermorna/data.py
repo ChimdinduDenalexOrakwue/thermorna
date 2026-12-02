@@ -9,8 +9,9 @@ Datasets:
      - n=191 with experimental in-solution chemical half-life & degradation rate
      - n=233 with experimental polysome ribosome load (504-1,588 nt)
   3. Stanford Ribonanza 2A3 & DMS Chemical Mapping (1,000 paired sequences = 2,000 profiles)
-  4. Clinical & benchmark therapeutic protein targets (SARS-CoV-2 Spike, Spike RBD, eGFP,
-     Firefly Luciferase, hEPO, VZV gE) + human codon usage table (LinearDesign, Nature 2023).
+  4. Non-pathogen clinical & benchmark therapeutic protein targets (Human Erythropoietin hEPO
+     P01588, Enhanced GFP, Human Coagulation Factor IX P00740, Firefly Luciferase P08659, and
+     Human CFTR P13569) + human codon usage table (LinearDesign, Nature 2023).
 """
 
 from __future__ import annotations
@@ -177,13 +178,11 @@ def read_fasta_seq(path: Path) -> str:
 
 
 def load_therapeutic_proteins(raw_dir: Path = RAW_DATA_DIR) -> Dict[str, Dict[str, str]]:
-    """Return canonical real clinical/benchmark therapeutic protein targets."""
-    spike_full = read_fasta_seq(raw_dir / "covid_spike.fasta")
-    # SARS-CoV-2 Spike Receptor-Binding Domain (RBD, residues 319-541 of Wuhan-Hu-1 Spike)
-    spike_rbd = "M" + spike_full[318:541]
-    fluc = read_fasta_seq(raw_dir / "firefly_luciferase_P08659.fasta")
+    """Return canonical real non-pathogen clinical/benchmark therapeutic protein targets."""
     hepo = read_fasta_seq(raw_dir / "human_epo_P01588.fasta")
-    vzv_ge = read_fasta_seq(raw_dir / "vzv_ge_P09259.fasta")
+    hfix = read_fasta_seq(raw_dir / "human_factor9_P00740.fasta")
+    fluc = read_fasta_seq(raw_dir / "firefly_luciferase_P08659.fasta")
+    cftr = read_fasta_seq(raw_dir / "human_cftr_P13569.fasta")
 
     # Canonical eGFP from PERSIST-seq ModernaRef eGFP construct
     pc = load_persist_233(raw_dir)
@@ -201,31 +200,26 @@ def load_therapeutic_proteins(raw_dir: Path = RAW_DATA_DIR) -> Dict[str, Dict[st
             "protein": hepo,
             "source": "UniProt:P01588",
         },
-        "Spike_RBD": {
-            "name": "SARS-CoV-2 Spike RBD (aa 319-541 + Met)",
-            "protein": spike_rbd,
-            "source": "LinearDesign:covid_spike.fasta[319:541]",
-        },
         "eGFP": {
             "name": "Enhanced GFP (PERSIST-seq ModernaRef eGFP)",
             "protein": egfp_aa,
             "reference_cds": egfp_cds,
             "source": "PERSIST-seq:Leppek2022",
         },
+        "hFIX": {
+            "name": "Human Coagulation Factor IX (UniProt P00740)",
+            "protein": hfix,
+            "source": "UniProt:P00740",
+        },
         "Firefly_Luciferase": {
             "name": "Firefly Luciferase (UniProt P08659)",
             "protein": fluc,
             "source": "UniProt:P08659",
         },
-        "SARS_CoV2_Spike": {
-            "name": "SARS-CoV-2 Full-Length Spike (LinearDesign Nature 2023)",
-            "protein": spike_full,
-            "source": "LinearDesign:covid_spike.fasta",
-        },
-        "VZV_gE": {
-            "name": "Varicella-Zoster Virus gE (UniProt P09259)",
-            "protein": vzv_ge,
-            "source": "UniProt:P09259",
+        "Human_CFTR": {
+            "name": "Human CFTR (UniProt P13569)",
+            "protein": cftr,
+            "source": "UniProt:P13569",
         },
     }
 
@@ -387,6 +381,10 @@ def build_strict_cluster_splits(
         "largest_cluster_size": len(clusters_ordered[0]),
         "median_cluster_size": float(np.median([len(c) for c in clusters_ordered])),
         "split_counts": counts_split,
+        "split_cluster_counts": {
+            sp: int(out.loc[out["ood_split"] == sp, "cluster_id"].nunique())
+            for sp in ("train", "val", "test")
+        },
         "thresholds": {
             "identity_threshold": identity_threshold,
             "jaccard_k6_threshold": jaccard_k6_threshold,
@@ -449,10 +447,10 @@ def generate_and_save_splits(raw_dir: Path = RAW_DATA_DIR, splits_dir: Path = SP
         "DegScore2.1_coeffs.txt",
         "rna_turner2004.par",
         "codon_usage_freq_table_human.csv",
-        "covid_spike.fasta",
-        "firefly_luciferase_P08659.fasta",
         "human_epo_P01588.fasta",
-        "vzv_ge_P09259.fasta",
+        "human_factor9_P00740.fasta",
+        "firefly_luciferase_P08659.fasta",
+        "human_cftr_P13569.fasta",
     ]
     hashes = {}
     for fname in raw_files:

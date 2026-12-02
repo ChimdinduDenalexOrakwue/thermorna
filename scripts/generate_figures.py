@@ -5,9 +5,9 @@ Produces 4 figures inside `results/figures/`:
      MCRMSE with 5,000-bootstrap 95% CIs across all 8 models & ablations.
   2. fig2_cross_dataset_zero_shot.png : Zero-shot transfer to PERSIST-seq 233 full-length mRNAs
      (in-solution k_deg & 5'-AUG initiation vs ribosome load) and Ribonanza 2A3/DMS (1,000 RNAs).
-  3. fig3_therapeutic_pareto_frontiers.png : Multi-objective Stability (50C Shelf-Life Fold-Gain)
-     vs Translation (CAI & 5'-AUG Accessibility) Pareto frontiers on hEPO, Spike RBD, eGFP,
-     Firefly Luciferase, and full-length SARS-CoV-2 Spike (3,819 nt).
+  3. fig3_therapeutic_pareto_frontiers.png : Multi-objective Stability (50C Modeled Shelf-Life Gain)
+     vs Translation (CAI & 5'-AUG Accessibility) Pareto frontiers on hEPO, eGFP, Human Factor IX,
+     Firefly Luciferase, and Human CFTR (4,440 nt).
   4. fig4_turner2004_parity_and_melting.png : Exact Turner-2004 Rust vs ViennaRNA 2.8.0 parity,
      7-state Boltzmann loop conservation, and 24C->50C thermal melting physics visualization.
 """
@@ -171,7 +171,7 @@ def make_fig3_pareto() -> None:
     if not p.exists():
         return
     data = json.loads(p.read_text())
-    targets = ["hEPO", "Spike_RBD", "eGFP", "Firefly_Luciferase", "SARS_CoV2_Spike"]
+    targets = ["hEPO", "eGFP", "hFIX", "Firefly_Luciferase", "Human_CFTR"]
     targets = [t for t in targets if t in data["targets"]]
 
     fig, axes = plt.subplots(1, len(targets), figsize=(3.6 * len(targets), 4.2))

@@ -1,4 +1,4 @@
-"""Comprehensive zero-trust unit & scientific integrity tests for ThermoRNA."""
+"""Comprehensive unit & scientific integrity tests for ThermoRNA."""
 
 from __future__ import annotations
 
@@ -23,7 +23,11 @@ from thermorna.data import (
     translate_rna,
 )
 from thermorna.features import assign_bprna_loop_types, load_degscore21_coeffs
-from thermorna.metrics import bootstrap_sequence_metrics, mcrmse_from_arrays
+from thermorna.metrics import (
+    bootstrap_sequence_metrics,
+    mcrmse_from_arrays,
+    paired_bootstrap_delta_mcrmse,
+)
 
 # Canonical human Erythropoietin (UniProt P01588) for standalone Pareto tests when raw FASTAs are absent
 HEPO_UNIPROT_P01588 = (
@@ -122,7 +126,6 @@ def test_rust_turner2004_parity_and_conservation(temp_c: float) -> None:
         corrs.append(corr)
         assert mae < 0.05
         assert corr > 0.97
-        # Verify sum of 5 unpaired loop states equals p_unpaired identically
         sum_loops = (
             np.asarray(rr["p_ext"])
             + np.asarray(rr["p_hp"])
@@ -136,7 +139,6 @@ def test_rust_turner2004_parity_and_conservation(temp_c: float) -> None:
 
 
 def test_thermal_melting_monotonicity() -> None:
-    # Structured AU-rich stem-loop must melt monotonically from 24C -> 37C -> 50C
     seq = "GGAAAUUAUUAUUAUUAAAGAAUAAUAAUAAUAAUUUCCAAA"
     r24 = thermorna_rs.fold_partition_py(seq, 24.0, 0, 1e-4, False)
     r37 = thermorna_rs.fold_partition_py(seq, 37.0, 0, 1e-4, False)
@@ -151,7 +153,6 @@ def test_long_mrna_banded_no_overflow() -> None:
         seq = pc["RNA.sequence"].iloc[0]
         assert len(seq) >= 900
     else:
-        # Standalone fallback: real hEPO CDS (579 nt) generated via CAI-optimal coding
         seq = thermorna_rs.design_cai_optimal_py(HEPO_UNIPROT_P01588)
         assert len(seq) == 3 * len(HEPO_UNIPROT_P01588)
     r37 = thermorna_rs.fold_partition_py(seq, 37.0, 180, 1e-3, False)
@@ -194,14 +195,22 @@ def test_pareto_designer_lossless_and_pareto_gain() -> None:
     assert thermo_best["max_homopolymer"] <= 4
 
 
-def test_bootstrap_metrics_sanity() -> None:
+def test_bootstrap_metrics_and_two_sided_paired_test() -> None:
     rng = np.random.default_rng(0)
     yt = rng.normal(0.5, 0.3, size=(40, 20, 3)).astype(np.float32)
     yp = yt + rng.normal(0.0, 0.1, size=yt.shape).astype(np.float32)
+    yp_worse = yt + rng.normal(0.0, 0.25, size=yt.shape).astype(np.float32)
     res = bootstrap_sequence_metrics(yt, yp, ["a", "b", "c"], n_boot=200, seed=42)
     mc, _ = mcrmse_from_arrays(yt, yp)
     assert abs(res["mcrmse"] - mc) < 1e-6
     assert res["mcrmse_ci95"][0] < res["mcrmse"] < res["mcrmse_ci95"][1]
+
+    # Two-sided paired bootstrap must be symmetric under swapping model and baseline
+    p_fwd = paired_bootstrap_delta_mcrmse(yt, yp, yp_worse, n_boot=500, seed=42)
+    p_rev = paired_bootstrap_delta_mcrmse(yt, yp_worse, yp, n_boot=500, seed=42)
+    assert abs(p_fwd["delta_mcrmse"] + p_rev["delta_mcrmse"]) < 1e-6
+    assert abs(p_fwd["p_value_two_sided"] - p_rev["p_value_two_sided"]) < 1e-9
+    assert abs(p_fwd["p_value_two_sided"] - 2.0 / 501.0) < 1e-9
 
 
 def test_zero_pii_and_no_hardcoded_user_paths() -> None:
