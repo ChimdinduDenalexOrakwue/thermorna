@@ -29,10 +29,11 @@ const INSTALL_COMMANDS: InstallCmd[] = [
     id: 'cargo',
     label: 'cargo',
     promptColor: '#81C9A8',
-    cmd: 'cargo add thermorna',
+    cmd: 'cargo add --git https://github.com/ChimdinduDenalexOrakwue/thermorna',
     renderCmd: () => (
       <>
-        cargo add <span className="tok-str">thermorna</span>
+        cargo add --git{' '}
+        <span className="tok-str">https://github.com/ChimdinduDenalexOrakwue/thermorna</span>
       </>
     ),
   },
