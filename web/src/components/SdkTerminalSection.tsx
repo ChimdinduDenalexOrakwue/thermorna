@@ -83,7 +83,7 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
       `# Exact Turner-2004 partition function + hydrolysis JSON at 50°C`,
       `thermorna-cli "${sampleSeq}" 50.0 150`,
       ``,
-      `# Run full zero-trust verification suite (parity + OOD + Pareto)`,
+      `# Run standalone verification suite (parity + benchmarks + codon design)`,
       `cargo test --release --no-default-features`,
       `python verify_thermorna.py`,
     ].join('\n'),
@@ -106,7 +106,7 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
               <InfoTooltip
                 ariaLabel="About Python and Rust SDK"
                 align="left"
-                content="Zero-unsafe Rust folding core (thermorna_rs) with native Python bindings (PyO3) and standalone CLI."
+                content="Memory-safe Rust (no unsafe) folding core (thermorna_rs) with native Python bindings (PyO3) and standalone CLI."
               />
             </div>
 
@@ -247,7 +247,7 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
                   thermorna-cli <span className="tok-str">&quot;{sampleSeq}&quot;</span> 50.0 150
                   {'\n\n'}
                   <span className="tok-com">
-                    # Run full zero-trust verification suite (parity + OOD + Pareto)
+                    # Run standalone verification suite (parity + benchmarks + codon design)
                   </span>
                   {'\n'}
                   cargo test --release --no-default-features{'\n'}

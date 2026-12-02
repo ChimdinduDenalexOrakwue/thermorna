@@ -107,7 +107,7 @@ export interface GlossaryItem {
 export const THERAPEUTIC_PRESETS: TherapeuticPreset[] = [
   {
     "id": "hEPO",
-    "name": "hEPO",
+    "name": "Human EPO (hEPO)",
     "fullName": "Human Erythropoietin (hEPO)",
     "shortName": "hEPO",
     "uniprot": "P01588",
@@ -3159,7 +3159,7 @@ export const THERAPEUTIC_PRESETS: TherapeuticPreset[] = [
   },
   {
     "id": "eGFP",
-    "name": "eGFP",
+    "name": "Enhanced GFP (eGFP)",
     "fullName": "Enhanced GFP (eGFP)",
     "shortName": "eGFP",
     "uniprot": "PERSIST-seq",
@@ -12426,14 +12426,14 @@ export const BENCHMARKS: {
       "highlight": true
     },
     {
-      "label": "Nullrecurrent (Kaggle #1)",
+      "label": "OpenVaccine #1 (Nullrecurrent)",
       "pearsonR": 0.7596,
       "spearmanRho": 0.5289,
       "tone": "cobalt",
       "highlight": false
     },
     {
-      "label": "Kazuki2 (Kaggle #2)",
+      "label": "OpenVaccine #2 (Kazuki2)",
       "pearsonR": 0.7367,
       "spearmanRho": 0.5366,
       "tone": "muted",
@@ -12487,7 +12487,7 @@ export const GLOSSARY_ITEMS: GlossaryItem[] = [
       'The first ~30–45 bases surrounding the AUG start signal. Keeping this gate weakly folded (less negative ΔG) lets ribosomes land and start making protein without stalling.',
   },
   {
-    term: 'Pareto codon frontier',
+    term: 'Trade-off (Pareto) codon frontier',
     definition:
       'Because multiple three-letter RNA codons encode the exact same amino acid, ThermoRNA trades off thermal shelf life against human codon readability (CAI) without changing a single amino acid of the protein.',
   },
@@ -12497,8 +12497,13 @@ export const GLOSSARY_ITEMS: GlossaryItem[] = [
       "Exact partition-function probability that each base sits in a deep stem, stem edge, hairpin loop, internal loop, bulge, multiloop junction, or open 5'/3' tail — summing strictly to 1.000 at every temperature.",
   },
   {
-    term: 'Homopolymer guardrail (HP ≤ 4)',
+    term: 'Homopolymer guardrail (≤ 4 nt)',
     definition:
-      'Limits runs of identical letters (such as AAAAA or CCCCC) to at most four in a row so DNA templates synthesize cleanly and RNA polymerases do not slip during manufacturing.',
+      'Limits runs of identical letters (such as AAAAA or CCCCC) to at most four nucleotides in a row so DNA templates synthesize cleanly and RNA polymerases do not slip during manufacturing.',
+  },
+  {
+    term: 'Codon Adaptation Index (CAI) & MFE',
+    definition:
+      'CAI measures how closely an mRNA uses preferred human codons for fast ribosome translation (1.00 = maximal). MFE (Minimum Free Energy) is the single tightest folded state — optimizing MFE alone often locks the 5′-AUG start gate shut.',
   },
 ];

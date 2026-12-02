@@ -93,7 +93,7 @@ export function CodonDesignerPanel({
   };
 
   const handleDownloadFasta = () => {
-    const header = `>${activePreset.id}_${selectedPt.label.replace(/\s+/g, '_')} length=${selectedPt.lengthNt} CAI=${selectedPt.cai} t12_50C=${selectedPt.relHalfLife50}x dg5p=${selectedPt.dg5pInit} HP=${selectedPt.maxHomopolymer}`;
+    const header = `>${activePreset.id}_${selectedPt.label.replace(/\s+/g, '_')} length=${selectedPt.lengthNt} CAI=${selectedPt.cai} t12_50C=${selectedPt.relHalfLife50}x dg5p=${selectedPt.dg5pInit} max_homopolymer=${selectedPt.maxHomopolymer}`;
     const wrapped = selectedSequence.match(/.{1,80}/g)?.join('\n') ?? selectedSequence;
     const blob = new Blob([`${header}\n${wrapped}\n`], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -112,7 +112,7 @@ export function CodonDesignerPanel({
     return false;
   };
 
-  const inspected = hoveredPoint ?? { targetName: activePreset.name, point: selectedPt };
+  const inspected = hoveredPoint ?? { targetName: activePreset.shortName, point: selectedPt };
 
   // 2×2 Pareto Frontier SVG layout (748 × 360px, DESIGN_SPEC.md §4.5)
   const svgW = 748;
@@ -131,7 +131,7 @@ export function CodonDesignerPanel({
           <InfoTooltip
             ariaLabel="About target and design goal"
             align="left"
-            content="Choose a clinical mRNA priority along the lossless Pareto frontier. All candidates translate to the exact same amino-acid sequence while balancing 50°C shelf life against human codon readability (CAI)."
+            content="Choose a clinical mRNA priority along the synonymous trade-off (Pareto) frontier. All candidates translate to the exact same amino-acid sequence while balancing 50°C shelf life against human codon readability (Codon Adaptation Index, CAI)."
           />
         </div>
 
@@ -192,7 +192,7 @@ export function CodonDesignerPanel({
                 checked={guardHp4}
                 onChange={(e) => setGuardHp4(e.target.checked)}
               />
-              <span>Block homopolymers (HP ≤ 4)</span>
+              <span>Homopolymer ≤ 4 nt</span>
             </label>
             <InfoTooltip
               ariaLabel="About homopolymer guardrail"
@@ -208,7 +208,7 @@ export function CodonDesignerPanel({
                 checked={guardUpa}
                 onChange={(e) => setGuardUpa(e.target.checked)}
               />
-              <span>Minimize innate-immunity UpA</span>
+              <span>Reduce immune-triggering UpA pairs</span>
             </label>
             <InfoTooltip
               ariaLabel="About UpA minimization"
@@ -244,7 +244,7 @@ export function CodonDesignerPanel({
           <div className="frontier-readout mono" aria-live="polite">
             {inspected.targetName} · CAI {inspected.point.cai.toFixed(3)} ·{' '}
             <span className="tone-pine">{inspected.point.relHalfLife50.toFixed(2)}×</span> · 5&apos;{' '}
-            {inspected.point.dg5pInit.toFixed(1)} · HP {inspected.point.maxHomopolymer}
+            {inspected.point.dg5pInit.toFixed(1)} kcal/mol · Homopolymer {inspected.point.maxHomopolymer} nt
           </div>
         </div>
 
@@ -413,7 +413,7 @@ export function CodonDesignerPanel({
                   {modernaBase && (
                     <g
                       onMouseEnter={() =>
-                        setHoveredPoint({ targetName: preset.name, point: modernaBase })
+                        setHoveredPoint({ targetName: preset.shortName, point: modernaBase })
                       }
                     >
                       <polygon
@@ -446,7 +446,7 @@ export function CodonDesignerPanel({
                       stroke="#646E7D"
                       strokeWidth="1.5"
                       onMouseEnter={() =>
-                        setHoveredPoint({ targetName: preset.name, point: caiBase })
+                        setHoveredPoint({ targetName: preset.shortName, point: caiBase })
                       }
                     />
                   )}
@@ -459,7 +459,7 @@ export function CodonDesignerPanel({
                       stroke="#C84B31"
                       strokeWidth="1.5"
                       onMouseEnter={() =>
-                        setHoveredPoint({ targetName: preset.name, point: mfeBase })
+                        setHoveredPoint({ targetName: preset.shortName, point: mfeBase })
                       }
                     />
                   )}
@@ -472,7 +472,7 @@ export function CodonDesignerPanel({
                     return (
                       <g
                         key={d.label}
-                        onMouseEnter={() => setHoveredPoint({ targetName: preset.name, point: d })}
+                        onMouseEnter={() => setHoveredPoint({ targetName: preset.shortName, point: d })}
                         onClick={(e) => {
                           e.stopPropagation();
                           onSelectTarget(tid);
@@ -509,10 +509,10 @@ export function CodonDesignerPanel({
         </div>
 
         {/* Compact single-row frontier legend */}
-        <div className="frontier-legend" aria-label="Pareto frontier legend">
+        <div className="frontier-legend" aria-label="Trade-off frontier legend">
           <span className="legend-item">
             <span className="legend-dot" style={{ background: '#16735B' }} />
-            <span>ThermoRNA-Pareto (HP≤4, open 5&apos;)</span>
+            <span>ThermoRNA-Pareto (Homopolymer ≤ 4 nt, open 5&apos;)</span>
           </span>
           <span className="legend-item">
             <span className="legend-diamond" />

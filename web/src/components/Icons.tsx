@@ -147,7 +147,7 @@ export function HeroDiagramDesktop() {
       width="100%"
       style={{ display: 'block' }}
       role="img"
-      aria-label="Two-stage scientific diagram comparing a vulnerable single-stranded RNA loop snapping under water and magnesium ions against a ThermoRNA Pareto design with an open cobalt 5-prime AUG ribosome runway and paired pine G-C stems holding up to 50 degrees Celsius"
+      aria-label="Two-stage scientific diagram comparing a vulnerable single-stranded RNA loop snapping under water and magnesium ions against a ThermoRNA trade-off frontier design with an open cobalt 5-prime AUG ribosome runway and paired pine G-C stems holding up to 50 degrees Celsius"
     >
       {/* Stage 01: Vulnerable Loop (#FAF0ED) */}
       <rect x="0.5" y="0.5" width="256" height="239" rx="4" fill="#FAF0ED" stroke="#E9D1C9" />
@@ -271,22 +271,33 @@ export function HeroDiagramDesktop() {
       </text>
 
       {/* Center Transition Connector */}
-      <rect x="275" y="92" width="74" height="24" rx="2" fill="#FFFFFF" stroke="#16735B" strokeWidth="1.25" />
+      <rect x="266" y="84" width="92" height="32" rx="2" fill="#FFFFFF" stroke="#16735B" strokeWidth="1.25" />
       <text
         x="312"
-        y="108"
+        y="97.5"
         textAnchor="middle"
         fill="#16735B"
-        fontSize="11"
+        fontSize="10"
         fontWeight="600"
         fontFamily="IBM Plex Mono, monospace"
       >
-        Pareto
+        Trade-off
+      </text>
+      <text
+        x="312"
+        y="109.5"
+        textAnchor="middle"
+        fill="#16735B"
+        fontSize="10"
+        fontWeight="600"
+        fontFamily="IBM Plex Mono, monospace"
+      >
+        frontier
       </text>
       <line x1="266" y1="128" x2="352" y2="128" stroke="#47505E" strokeWidth="1.45" />
       <path d="M347 123.5 L354 128 L347 132.5" stroke="#47505E" strokeWidth="1.45" fill="none" />
 
-      {/* Stage 02: ThermoRNA Pareto (#EBF6F2) */}
+      {/* Stage 02: ThermoRNA Design (#EBF6F2) */}
       <rect x="367.5" y="0.5" width="256" height="239" rx="4" fill="#EBF6F2" stroke="#C5E2D7" />
       <text
         x="384"
@@ -297,7 +308,7 @@ export function HeroDiagramDesktop() {
         letterSpacing="0.06em"
         fontFamily="IBM Plex Mono, monospace"
       >
-        02 · THERMORNA PARETO
+        02 · THERMORNA DESIGN
       </text>
 
       {/* Open cobalt 5' AUG ribosome runway */}
@@ -432,7 +443,7 @@ export function HeroDiagramMobile() {
       width="100%"
       style={{ display: 'block' }}
       role="img"
-      aria-label="Vulnerable single-stranded RNA loop fraying under water compared to ThermoRNA Pareto shielded G-C stems with an open 5-prime AUG gate"
+      aria-label="Vulnerable single-stranded RNA loop fraying under water compared to ThermoRNA shielded G-C stems with an open 5-prime AUG gate"
     >
       {/* Left: Vulnerable Loop */}
       <rect x="0.5" y="0.5" width="144" height="137" rx="4" fill="#FAF0ED" stroke="#E9D1C9" />
@@ -476,18 +487,29 @@ export function HeroDiagramMobile() {
         Loops fray at 37–50°C
       </text>
 
-      {/* Center Pareto Arrow */}
-      <rect x="150" y="50" width="50" height="17" rx="2" fill="#FFFFFF" stroke="#16735B" strokeWidth="1.1" />
+      {/* Center Trade-off Frontier Arrow */}
+      <rect x="148" y="42" width="54" height="25" rx="2" fill="#FFFFFF" stroke="#16735B" strokeWidth="1.1" />
       <text
         x="175"
-        y="61.5"
+        y="52.8"
         textAnchor="middle"
         fill="#16735B"
-        fontSize="8.5"
+        fontSize="7.4"
         fontWeight="600"
         fontFamily="IBM Plex Mono, monospace"
       >
-        Pareto
+        Trade-off
+      </text>
+      <text
+        x="175"
+        y="62.2"
+        textAnchor="middle"
+        fill="#16735B"
+        fontSize="7.4"
+        fontWeight="600"
+        fontFamily="IBM Plex Mono, monospace"
+      >
+        frontier
       </text>
       <line x1="152" y1="76" x2="196" y2="76" stroke="#47505E" strokeWidth="1.25" />
       <path d="M192 72.8 L197.2 76 L192 79.2" stroke="#47505E" strokeWidth="1.25" fill="none" />

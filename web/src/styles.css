@@ -766,6 +766,25 @@ textarea {
   letter-spacing: -0.02em;
 }
 
+.scorecard-val-flow {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.scorecard-from {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--color-ink-muted);
+}
+
+.scorecard-arrow {
+  font-size: 13px;
+  color: var(--color-ink-muted);
+}
+
 .scorecard-delta {
   font-size: 12px;
   color: var(--color-ink-muted);
@@ -1157,8 +1176,23 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
   flex-wrap: wrap;
+}
+
+.bench-axis-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+  padding-bottom: 7px;
+  margin-bottom: 11px;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .bench-card-title {
@@ -1183,7 +1217,7 @@ textarea {
 
 .bench-bar-row {
   display: grid;
-  grid-template-columns: 164px minmax(0, 1fr) 54px;
+  grid-template-columns: 208px minmax(0, 1fr) 54px;
   align-items: center;
   gap: 12px;
 }
@@ -1771,6 +1805,19 @@ textarea {
     line-height: 22px;
   }
 
+  .scorecard-val-flow {
+    gap: 4px;
+  }
+
+  .scorecard-from {
+    font-size: 11.5px;
+    line-height: 16px;
+  }
+
+  .scorecard-arrow {
+    font-size: 11px;
+  }
+
   .scorecard-delta {
     font-size: 10.5px;
   }
@@ -1779,8 +1826,12 @@ textarea {
     padding-block: 32px;
   }
 
+  .bench-axis-row {
+    font-size: 9.5px;
+  }
+
   .bench-bar-row {
-    grid-template-columns: 146px minmax(0, 1fr) 46px;
+    grid-template-columns: 174px minmax(0, 1fr) 46px;
     gap: 8px;
   }
 

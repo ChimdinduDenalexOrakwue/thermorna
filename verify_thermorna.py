@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone Zero-Trust Verification Suite for ThermoRNA.
+"""Standalone Verification Suite for ThermoRNA.
 
 Independently verifies:
   1. Primary public experimental dataset SHA-256 integrity (zero synthetic data).
@@ -67,7 +67,7 @@ def check_step(name: str, ok: bool, detail: str) -> None:
 
 def main() -> None:
     t0 = time.perf_counter()
-    print("=== ThermoRNA Standalone Zero-Trust Verifier ===\n")
+    print("=== ThermoRNA Standalone Verifier ===\n")
 
     # 1. Primary dataset SHA-256 integrity
     manifest = json.loads((SPLITS_DIR / "dataset_manifest.json").read_text())

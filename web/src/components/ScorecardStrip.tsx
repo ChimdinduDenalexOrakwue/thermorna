@@ -46,11 +46,18 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
           />
         </div>
         <div className="scorecard-val-row">
-          <span className={`scorecard-val mono ${aup37Pct <= 35 ? 'tone-pine' : 'tone-terracotta'}`}>
-            {aup37Pct.toFixed(1)}%
-          </span>
-          {baselineAup37Pct !== null && (
-            <span className="scorecard-delta mono">↓ {baselineAup37Pct.toFixed(1)}%</span>
+          {baselineAup37Pct !== null ? (
+            <span className="scorecard-val-flow mono">
+              <span className="scorecard-from">{baselineAup37Pct.toFixed(1)}%</span>
+              <span className="scorecard-arrow" aria-hidden="true">→</span>
+              <span className={`scorecard-val ${aup37Pct <= 35 ? 'tone-pine' : 'tone-terracotta'}`}>
+                {aup37Pct.toFixed(1)}%
+              </span>
+            </span>
+          ) : (
+            <span className={`scorecard-val mono ${aup37Pct <= 35 ? 'tone-pine' : 'tone-terracotta'}`}>
+              {aup37Pct.toFixed(1)}%
+            </span>
           )}
         </div>
         <div className="scorecard-track" aria-hidden="true">
@@ -126,8 +133,8 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
             align="right"
             content={
               baselineMaxHomopolymer !== null
-                ? `Longest identical base repeat (HP ≤ 4 required for clean DNA/RNA synthesis; standard mRNA had a ${baselineMaxHomopolymer}× repeat).`
-                : `Longest identical base repeat in your sequence (HP ≤ 4 required for clean DNA/RNA synthesis; detected max run ${maxHomopolymer} nt).`
+                ? `Longest identical base repeat (Homopolymer ≤ 4 nt required for clean DNA/RNA synthesis; standard mRNA had a ${baselineMaxHomopolymer}-base repeat).`
+                : `Longest identical base repeat in your sequence (Homopolymer ≤ 4 nt required for clean DNA/RNA synthesis; detected max run ${maxHomopolymer} nt).`
             }
           />
         </div>
@@ -135,7 +142,7 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
           <span className={`scorecard-val ${hpPass ? 'tone-pine' : 'tone-terracotta'}`}>
             {hpPass ? 'Pass' : 'Flag'}
           </span>
-          <span className="scorecard-delta mono">max {maxHomopolymer}</span>
+          <span className="scorecard-delta mono">max {maxHomopolymer} nt</span>
         </div>
         <div className="hp-blocks" aria-hidden="true">
           {[0, 1, 2, 3].map((idx) => (

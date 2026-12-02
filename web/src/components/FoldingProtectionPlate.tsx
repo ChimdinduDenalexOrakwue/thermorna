@@ -572,7 +572,7 @@ export function FoldingProtectionPlate({
 
           {/* Clean top callout tag for active base (zero collision with stems below) */}
           {(() => {
-            const tagW = 128;
+            const tagW = 166;
             const tagX = Math.max(padL + 74, Math.min(W - padR - tagW, activeX - tagW / 2));
             const tagY = 8;
             const tagBg = isExposedActive ? '#FAF0ED' : '#EBF6F2';
@@ -599,7 +599,7 @@ export function FoldingProtectionPlate({
                   fontWeight="600"
                   fontFamily="IBM Plex Mono, monospace"
                 >
-                  nt {activeNt} · {activeBase} · {isExposedActive ? `${Math.round(activeProb37 * 100)}% exp` : 'shielded'}
+                  nt {activeNt} · {activeBase} · {isExposedActive ? `${Math.round(activeProb37 * 100)}% unpaired` : 'shielded'}
                 </text>
               </g>
             );

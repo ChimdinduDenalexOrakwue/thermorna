@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 585" width="1260" height="585" role="img" aria-label="ThermoRNA Out-of-Distribution Degradation Accuracy, Zero-Shot PERSIST-seq, and Therapeutic mRNA Shelf-Life Gains">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 585" width="1260" height="585" role="img" aria-label="ThermoRNA Held-Out Degradation Accuracy, Direct-Transfer PERSIST-seq, and Synonymous Therapeutic mRNA Shelf-Life Gains">
   <rect x="1" y="1" width="1258" height="583" rx="12" fill="#F7F6F2" stroke="#DDD8CE" stroke-width="1.5"/>
-  <text x="30" y="38" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#1B1F23">ThermoRNA: Multi-Temperature RNA Hydrolysis &amp; Lossless mRNA Shelf-Life Design</text>
-  <text x="30" y="60" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" fill="#4B5563">Zero-unsafe pure-Rust Turner-2004 7-state partition function (≤ 1.42×10⁻¹⁴ conservation error) · 100% lossless amino-acid translation</text>
+  <text x="30" y="38" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#1B1F23">ThermoRNA: Multi-Temperature RNA Hydrolysis &amp; Synonymous mRNA Shelf-Life Design</text>
+  <text x="30" y="60" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" fill="#4B5563">Memory-safe Rust (no unsafe) Turner-2004 7-state partition function (≤ 1.42×10⁻¹⁴ sum error) · 100% identical protein translation</text>
   <line x1="30" y1="73" x2="1230" y2="73" stroke="#DDD8CE" stroke-width="1"/>
-  <text x="30" y="96" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1B1F23">A. OOD Degradation Error &amp; Zero-Shot Wet-Lab mRNA Half-Life</text>
+  <text x="30" y="96" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1B1F23">A. Held-Out Degradation Error &amp; Direct-Transfer Wet-Lab mRNA Half-Life</text>
   <rect x="30" y="108" width="590" height="428" rx="6" fill="#FFFFFF" stroke="#D6D1C6" stroke-width="1.2"/>
-  <text x="48" y="131" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="700" fill="#047857">1. OpenVaccine-107 Cluster-OOD Error (MCRMSE ↓, 0 shared 18-mers, n=238)</text>
+  <text x="48" y="131" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="700" fill="#047857">1. OpenVaccine-107 Held-Out Clusters (MCRMSE, lower is better, n=238)</text>
   <text x="216" y="157" text-anchor="end" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" font-weight="500" fill="#334155">ViennaRNA-AUP</text>
   <rect x="226" y="145" width="224.5" height="17" rx="3" fill="#CBD5E1"/>
   <text x="457.5" y="157.5" font-family="'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#4B5563">0.4310</text>
@@ -24,15 +24,15 @@
   <text x="358.8" y="281.5" font-family="'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.5" font-weight="700" fill="#047857">0.2415</text>
   <text x="409.8" y="281.5" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.6" font-weight="700" fill="#047857">−44.0% vs Vienna</text>
   <line x1="48" y1="307" x2="602" y2="307" stroke="#ECE8E0" stroke-width="1.2"/>
-  <text x="48" y="329" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="700" fill="#C84B31">2. Zero-Shot PERSIST-seq Full-Length mRNAs (504–1,588 nt, n=193, Pearson r ↑)</text>
+  <text x="48" y="329" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="700" fill="#C84B31">2. PERSIST-seq Full-Length mRNAs (504–1,588 nt, n=193, Pearson r, higher is better)</text>
   <text x="216" y="355" text-anchor="end" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#1B1F23">ThermoRNA-Physics Ridge</text>
   <rect x="226" y="343" width="228.2" height="17" rx="3" fill="#C84B31"/>
   <text x="461.2" y="355.5" font-family="'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.5" font-weight="700" fill="#C84B31">r=0.7739</text>
-  <text x="522.2" y="355.5" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#C84B31">#1 Zero-Shot</text>
+  <text x="522.2" y="355.5" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#C84B31">#1 Transfer</text>
   <text x="216" y="386" text-anchor="end" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#1B1F23">ThermoRNA-Hybrid (50°C)</text>
   <rect x="226" y="374" width="221.0" height="17" rx="3" fill="#D96B4F"/>
   <text x="454.0" y="386.5" font-family="'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.5" font-weight="700" fill="#D96B4F">r=0.7652</text>
-  <text x="515.0" y="386.5" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#D96B4F">#2 Zero-Shot</text>
+  <text x="515.0" y="386.5" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#D96B4F">#2 Transfer</text>
   <text x="216" y="417" text-anchor="end" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" font-weight="500" fill="#334155">Nullrecurrent (Kaggle #1)</text>
   <rect x="226" y="405" width="216.3" height="17" rx="3" fill="#1D4ED8"/>
   <text x="449.3" y="417.5" font-family="'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#4B5563">r=0.7596</text>
@@ -46,7 +46,7 @@
   <text x="366.2" y="479.5" font-family="'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.5" font-weight="500" fill="#4B5563">r=0.6599</text>
   <text x="427.2" y="479.5" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" fill="#6B7280">Published</text>
   <text x="48" y="520" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.4" font-style="italic" fill="#6B7280">Axis starts at r = 0.50 · Trained strictly on 107-nt OpenVaccine RNAs, zero fine-tuning on PERSIST-seq</text>
-  <text x="642" y="96" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1B1F23">B. Lossless Therapeutic mRNA Shelf-Life Gains (50°C, HP ≤ 4)</text>
+  <text x="642" y="96" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1B1F23">B. Synonymous Therapeutic mRNA Shelf-Life Gains (50°C, Homopolymer ≤ 4 nt)</text>
   <rect x="642" y="108" width="588" height="428" rx="6" fill="#FFFFFF" stroke="#D6D1C6" stroke-width="1.2"/>
   <line x1="855.2" y1="144" x2="855.2" y2="420" stroke="#ECE8E0" stroke-width="1" />
   <text x="855.2" y="436" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10" fill="#6B7280">0.80×</text>
@@ -66,7 +66,7 @@
   <text x="794" y="235" text-anchor="end" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.3" fill="#6B7280">852 nt · UltraStable</text>
   <line x1="849.0" y1="223" x2="923.4" y2="223" stroke="#B45309" stroke-width="2" stroke-dasharray="2,2"/>
   <circle cx="849.0" cy="223" r="4.5" fill="#B45309" stroke="#FFFFFF" stroke-width="1.2"/>
-  <text x="849.0" y="241" text-anchor="middle" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#B45309">ModernaRef (0.78×)</text>
+  <text x="849.0" y="241" text-anchor="middle" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="8.8" font-weight="600" fill="#B45309">Moderna ref (0.78×)</text>
   <rect x="923.4" y="212" width="96.6" height="22" rx="3" fill="#C84B31"/>
   <text x="1028.0" y="227" font-family="'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace" font-size="10.4" font-weight="700" fill="#C84B31">1.28×  (1.64× vs Moderna)</text>
   <text x="794" y="275" text-anchor="end" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="700" fill="#1B1F23">SARS-CoV-2 Spike</text>

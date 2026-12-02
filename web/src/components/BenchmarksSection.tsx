@@ -40,7 +40,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
             <InfoTooltip
               ariaLabel="About pure Rust parity"
               align="right"
-              content="Zero-unsafe pure-Rust Turner-2004 McCaskill engine matching ViennaRNA 2.8.0 at 24°C/37°C/50°C with exact 7-state conservation error ≤ 1.42 × 10⁻¹⁴."
+              content="Memory-safe Rust (no unsafe) Turner-2004 McCaskill engine matching ViennaRNA 2.8.0 at 24°C/37°C/50°C; all 7 structural state probabilities sum to 1 within 1.42 × 10⁻¹⁴."
             />
           </div>
         </div>
@@ -53,12 +53,17 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
               <div className="bench-card-title">
                 <span>Degradation error on unseen RNAs</span>
                 <InfoTooltip
-                  ariaLabel="About OOD degradation error benchmark"
+                  ariaLabel="About held-out degradation error benchmark"
                   align="left"
-                  content="Lower MCRMSE is better across 238 held-out OpenVaccine-107 cluster-OOD RNAs (5 assays, 5,000 bootstraps, 0 shared 18-mers). Cuts error by 44% vs. ViennaRNA and 29% vs. sequence-only AI; on 130-nt length-OOD (n = 1,172): 0.3677 vs. 0.4951."
+                  content="Mean columnwise RMSE (MCRMSE; lower is better) across 238 held-out OpenVaccine-107 sequence clusters (5 assays, 5,000 bootstraps, no shared 18-base substrings). ThermoRNA Hybrid combines multi-temperature physics with neural attention; Physics uses gradient-boosted trees on loop physics; Linear uses Ridge regression. Cuts error 44% vs. ViennaRNA and 29% vs. sequence-only AI; on longer 130-nt held-out RNAs (n = 1,172): 0.3677 vs. 0.4951."
                 />
               </div>
               <span className="bench-headline-tag tone-pine mono">−44% vs. ViennaRNA</span>
+            </div>
+
+            <div className="bench-axis-row mono">
+              <span>Model</span>
+              <span>MCRMSE · lower is better</span>
             </div>
 
             <div className="bench-bar-list">
@@ -89,7 +94,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
             </div>
           </div>
 
-          {/* Right Card: PERSIST-seq Zero-Shot */}
+          {/* Right Card: PERSIST-seq Direct Transfer */}
           <div className="plate">
             <div className="bench-card-header">
               <div className="bench-card-title">
@@ -97,10 +102,15 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                 <InfoTooltip
                   ariaLabel="About PERSIST-seq wet-lab benchmark"
                   align="right"
-                  content="Whole-amplicon Pearson correlation (r) against wet-lab RT-PCR in-solution degradation rates (k_deg/hr) across 193 full-length therapeutic mRNAs (504–1,588 nt, Leppek et al. 2022), trained strictly on short 107-nt OpenVaccine sequences with zero fine-tuning."
+                  content="Full-transcript Pearson correlation (r; higher is better) against wet-lab RT-PCR in-solution degradation rates (hr⁻¹) across 193 full-length therapeutic mRNAs (504–1,588 nt, Leppek et al. 2022). Trained strictly on short 107-nt OpenVaccine sequences with zero fine-tuning."
                 />
               </div>
-              <span className="bench-headline-tag tone-pine mono">#1 zero-shot</span>
+              <span className="bench-headline-tag tone-pine mono">#1 direct transfer</span>
+            </div>
+
+            <div className="bench-axis-row mono">
+              <span>Model</span>
+              <span>Pearson r · higher is better</span>
             </div>
 
             <div className="bench-bar-list">
@@ -143,7 +153,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
               <InfoTooltip
                 ariaLabel="About therapeutic shelf-life gains table"
                 align="left"
-                content="All Pareto designs encode the exact same amino-acid sequence (100% lossless), enforce max homopolymer ≤ 4 for manufacturability, and keep the 5'-AUG ribosome start gate open."
+                content="All synonymous trade-off designs encode the exact same amino-acid sequence, enforce Homopolymer ≤ 4 nt for clean synthesis, and keep the 5'-AUG ribosome start gate open."
               />
             </div>
           </div>
@@ -157,7 +167,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                   <th className="num">50°C Exposed Loops</th>
                   <th className="num">
                     <span className="th-with-tip">
-                      <span>5&apos; Start Gate</span>
+                      <span>5&apos; Start Gate (kcal/mol)</span>
                       <InfoTooltip
                         ariaLabel="About 5-prime start gate column"
                         align="right"
@@ -207,7 +217,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                         <span className="desktop-only-inline">Open </span>
                         {flagship.dg5pInit.toFixed(1)}
                       </td>
-                      <td className="num mono tone-pine hide-mobile-col">HP ≤ 4</td>
+                      <td className="num mono tone-pine hide-mobile-col">Homopolymer ≤ 4 nt</td>
                     </tr>
                   );
                 })}

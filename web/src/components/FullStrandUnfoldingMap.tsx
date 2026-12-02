@@ -60,7 +60,7 @@ export function FullStrandUnfoldingMap({
 
   const W = 1200;
   const H = 268;
-  const padL = 40;
+  const padL = 50;
   const padR = 20;
   const plotW = W - padL - padR;
   const cellW = plotW / Math.max(1, n);
@@ -215,7 +215,7 @@ export function FullStrandUnfoldingMap({
           {/* Lower Panel: 7-State Stacked Bar Map */}
           <rect x={padL} y={botY0} width={plotW} height={botH} fill="#FFFFFF" stroke="#DFDDD5" />
           <text x={padL - 7} y={botY0 + 7} textAnchor="end" fill="#646E7D" fontSize="9" fontFamily="IBM Plex Mono, monospace">
-            7-st
+            7-state
           </text>
 
           {Array.from({ length: n }, (_, i) => {
