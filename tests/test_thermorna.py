@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+import copy
 import json
 import re
 from pathlib import Path
@@ -27,6 +29,11 @@ from thermorna.metrics import (
     bootstrap_sequence_metrics,
     mcrmse_from_arrays,
     paired_bootstrap_delta_mcrmse,
+)
+from thermorna.validation import (
+    TOTAL_EXPECTED_PAIRED_COMPARISONS,
+    validate_cross_dataset_zero_shot,
+    validate_persist_paired_bootstrap_comparisons,
 )
 
 # Canonical human Erythropoietin (UniProt P01588) for standalone Pareto tests when raw FASTAs are absent
@@ -227,3 +234,131 @@ def test_zero_pii_and_no_hardcoded_user_paths() -> None:
         txt = f.read_text(errors="ignore")
         for pat in patterns:
             assert not pat.search(txt), f"Hardcoded user path {pat.pattern} found in {f.name}"
+
+
+def _load_real_cross_dataset_json() -> dict:
+    cross_path = PROJECT_ROOT / "results" / "cross_dataset_zero_shot.json"
+    return json.loads(cross_path.read_text())
+
+
+def test_cross_dataset_validator_accepts_valid_artifact() -> None:
+    cross = _load_real_cross_dataset_json()
+    ok, errors, summary = validate_cross_dataset_zero_shot(cross)
+    assert ok, f"Expected archived cross_dataset_zero_shot.json to pass, got errors={errors}"
+    assert errors == []
+    assert summary["paired_valid"] is True
+    assert summary["n_valid_pairs"] == TOTAL_EXPECTED_PAIRED_COMPARISONS == 12
+
+
+def test_cross_dataset_validator_rejects_missing_and_renamed_null_records() -> None:
+    base = _load_real_cross_dataset_json()
+
+    # 1. Missing paired_bootstrap_comparisons
+    missing = copy.deepcopy(base)
+    del missing["persist_233_zero_shot"]["paired_bootstrap_comparisons"]
+    ok, errors, n_valid = validate_persist_paired_bootstrap_comparisons(missing["persist_233_zero_shot"])
+    assert not ok and n_valid == 0 and any("missing" in e for e in errors)
+
+    # 2. Renamed every comparison key + null in every statistic field (external auditor exploit)
+    renamed_null = copy.deepcopy(base)
+    pbc = renamed_null["persist_233_zero_shot"]["paired_bootstrap_comparisons"]
+    for grp_name in list(pbc.keys()):
+        pbc[grp_name] = {
+            f"renamed_pair_{idx}": {
+                "n": None,
+                "n_boot": None,
+                "delta_pearson_r": None,
+                "delta_pearson_ci95": None,
+                "p_value_two_sided_pearson": None,
+                "delta_spearman_rho": None,
+                "delta_spearman_ci95": None,
+                "p_value_two_sided_spearman": None,
+            }
+            for idx in range(len(pbc[grp_name]))
+        }
+    ok, errors, n_valid = validate_persist_paired_bootstrap_comparisons(renamed_null["persist_233_zero_shot"])
+    assert not ok and n_valid == 0
+    assert any("missing comparisons" in e for e in errors)
+    assert any("unexpected/renamed comparisons" in e for e in errors)
+
+    # 3. Single renamed key with otherwise valid stats must fail
+    single_rename = copy.deepcopy(base)
+    whole = single_rename["persist_233_zero_shot"]["paired_bootstrap_comparisons"]["whole_amplicon_n193_paired_bootstrap"]
+    whole["ridge_vs_vienna_renamed"] = whole.pop("ridge_vs_vienna")
+    ok, errors, n_valid = validate_persist_paired_bootstrap_comparisons(single_rename["persist_233_zero_shot"])
+    assert not ok and n_valid == 11
+    assert any("ridge_vs_vienna" in e for e in errors)
+
+
+@pytest.mark.parametrize(
+    "mutator_name,mutator",
+    [
+        (
+            "null_delta",
+            lambda e: e.__setitem__("delta_pearson_r", None),
+        ),
+        (
+            "bool_delta",
+            lambda e: e.__setitem__("delta_pearson_r", True),
+        ),
+        (
+            "nan_delta",
+            lambda e: e.__setitem__("delta_spearman_rho", float("nan")),
+        ),
+        (
+            "inf_ci",
+            lambda e: e.__setitem__("delta_pearson_ci95", [float("-inf"), 0.5]),
+        ),
+        (
+            "pvalue_above_one",
+            lambda e: e.__setitem__("p_value_two_sided_pearson", 1.5),
+        ),
+        (
+            "pvalue_negative",
+            lambda e: e.__setitem__("p_value_two_sided_spearman", -0.1),
+        ),
+        (
+            "inverted_ci",
+            lambda e: e.__setitem__("delta_pearson_ci95", [0.1, -0.1]),
+        ),
+        (
+            "delta_outside_ci",
+            lambda e: e.__setitem__("delta_pearson_ci95", [0.5, 0.6]),
+        ),
+        (
+            "wrong_n_boot",
+            lambda e: e.__setitem__("n_boot", 1000),
+        ),
+        (
+            "wrong_sample_size",
+            lambda e: e.__setitem__("n", 69),
+        ),
+        (
+            "bool_sample_size",
+            lambda e: e.__setitem__("n", True),
+        ),
+        (
+            "inconsistent_delta",
+            lambda e: e.update({"delta_pearson_r": 0.25, "delta_pearson_ci95": [0.20, 0.30]}),
+        ),
+    ],
+)
+def test_cross_dataset_validator_rejects_malformed_statistics(mutator_name: str, mutator) -> None:
+    corrupted = _load_real_cross_dataset_json()
+    entry = corrupted["persist_233_zero_shot"]["paired_bootstrap_comparisons"][
+        "whole_amplicon_n193_paired_bootstrap"
+    ]["ridge_vs_nullrecurrent"]
+    mutator(entry)
+    ok, errors, summary = validate_cross_dataset_zero_shot(corrupted)
+    assert not ok, f"Validator failed to reject malformed fixture: {mutator_name}"
+    assert summary["paired_valid"] is False
+    assert summary["n_valid_pairs"] == 11
+    assert len(errors) >= 1
+
+
+def test_verifier_has_no_assert_statements_for_python_OB_safety() -> None:
+    for rel in ("verify_thermorna.py", "src/thermorna/validation.py"):
+        path = PROJECT_ROOT / rel
+        tree = ast.parse(path.read_text(), filename=str(path))
+        asserts = [node.lineno for node in ast.walk(tree) if isinstance(node, ast.Assert)]
+        assert asserts == [], f"Found assert statements in {rel} at lines {asserts}; unsafe under python -OB"

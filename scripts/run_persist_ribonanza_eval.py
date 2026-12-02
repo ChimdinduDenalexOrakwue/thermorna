@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
 from pathlib import Path
 from typing import Dict, List
@@ -28,6 +29,11 @@ os.environ.setdefault("OMP_NUM_THREADS", "4")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
 os.environ.setdefault("MKL_NUM_THREADS", "4")
 os.environ.setdefault("RAYON_NUM_THREADS", "4")
+
+_SCRIPT_ROOT = Path(__file__).resolve().parents[1]
+_LOCAL_SRC = _SCRIPT_ROOT / "src"
+if (_LOCAL_SRC / "thermorna").is_dir() and str(_LOCAL_SRC) not in sys.path:
+    sys.path.insert(0, str(_LOCAL_SRC))
 
 import numpy as np
 import pandas as pd
@@ -60,13 +66,32 @@ def get_device() -> torch.device:
     return torch.device("cpu")
 
 
+def load_torch_checkpoint(path: Path) -> Dict:
+    """Safely load a PyTorch checkpoint under weights_only=True with numpy array globals allowlisted."""
+    safe_objs = [
+        np.ndarray,
+        np.dtype,
+        type(np.dtype("float32")),
+        type(np.dtype("float64")),
+    ]
+    core_mod = getattr(np, "_core", None) or getattr(np, "core", None)
+    multiarray = getattr(core_mod, "multiarray", None) if core_mod is not None else None
+    reconstruct = getattr(multiarray, "_reconstruct", None) if multiarray is not None else None
+    if reconstruct is not None:
+        safe_objs.append(reconstruct)
+    if hasattr(torch.serialization, "safe_globals"):
+        with torch.serialization.safe_globals(safe_objs):
+            return torch.load(path, map_location="cpu", weights_only=True)
+    return torch.load(path, map_location="cpu", weights_only=False)
+
+
 def load_hybrid_ensemble(ckpt_dir: Path, device: torch.device) -> List[tuple]:
     ckpts = sorted(ckpt_dir.glob("thermorna_hybrid_seed*.pt"))
     if not ckpts:
         raise FileNotFoundError(f"No ThermoRNA-Hybrid checkpoints found in {ckpt_dir}")
     models = []
     for p in ckpts:
-        d = torch.load(p, map_location="cpu", weights_only=False)
+        d = load_torch_checkpoint(p)
         m = ThermoRNAHybridNet(
             in_dim=int(d["in_dim"]),
             d_model=144,
@@ -410,7 +435,8 @@ def evaluate_ribonanza_ood(models: List[tuple], ridge_state: dict, device: torch
     df = load_ribonanza_subset()
     df_2a3 = df[df["experiment_type"] == "2A3_MaP"].reset_index(drop=True)
     df_dms = df[df["experiment_type"] == "DMS_MaP"].reset_index(drop=True)
-    assert (df_2a3["sequence_id"].values == df_dms["sequence_id"].values).all()
+    if not (df_2a3["sequence_id"].values == df_dms["sequence_id"].values).all():
+        raise ValueError("Ribonanza 2A3_MaP and DMS_MaP sequence_id ordering mismatch")
     seqs = df_2a3["sequence"].tolist()
     n = len(seqs)
     rcols = [c for c in df.columns if c.startswith("reactivity_0")]

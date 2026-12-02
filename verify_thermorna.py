@@ -37,6 +37,11 @@ os.environ.setdefault("OMP_NUM_THREADS", "4")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
 os.environ.setdefault("RAYON_NUM_THREADS", "4")
 
+_SCRIPT_ROOT = Path(__file__).resolve().parent
+_LOCAL_SRC = _SCRIPT_ROOT / "src"
+if (_LOCAL_SRC / "thermorna").is_dir() and str(_LOCAL_SRC) not in sys.path:
+    sys.path.insert(0, str(_LOCAL_SRC))
+
 import numpy as np
 import pandas as pd
 import RNA
@@ -64,6 +69,10 @@ from thermorna.features import (
 )
 from thermorna.metrics import bootstrap_sequence_metrics, paired_bootstrap_delta_mcrmse
 from thermorna.models import ThermoRNAHybridNet
+from thermorna.validation import (
+    TOTAL_EXPECTED_PAIRED_COMPARISONS,
+    validate_cross_dataset_zero_shot,
+)
 
 torch.set_num_threads(4)
 
@@ -130,6 +139,25 @@ def build_single_temp_37c_tensors(
     return np.stack(nodes, axis=0), np.stack(bpps, axis=0), np.stack(pairs, axis=0)
 
 
+def load_torch_checkpoint(cp: Path) -> Dict:
+    """Safely load a SHA-256-verified PyTorch checkpoint under weights_only=True."""
+    safe_objs = [
+        np.ndarray,
+        np.dtype,
+        type(np.dtype("float32")),
+        type(np.dtype("float64")),
+    ]
+    core_mod = getattr(np, "_core", None) or getattr(np, "core", None)
+    multiarray = getattr(core_mod, "multiarray", None) if core_mod is not None else None
+    reconstruct = getattr(multiarray, "_reconstruct", None) if multiarray is not None else None
+    if reconstruct is not None:
+        safe_objs.append(reconstruct)
+    if hasattr(torch.serialization, "safe_globals"):
+        with torch.serialization.safe_globals(safe_objs):
+            return torch.load(cp, map_location="cpu", weights_only=True)
+    return torch.load(cp, map_location="cpu", weights_only=False)
+
+
 def infer_hybrid_ensemble(
     ckpt_paths: List[Path],
     node_te: np.ndarray,
@@ -140,7 +168,7 @@ def infer_hybrid_ensemble(
     n_seq = node_te.shape[0]
     acc = np.zeros((n_seq, 68, 5), dtype=np.float64)
     for cp in ckpt_paths:
-        d = torch.load(cp, map_location="cpu", weights_only=False)
+        d = load_torch_checkpoint(cp)
         model = ThermoRNAHybridNet(
             in_dim=int(d["in_dim"]),
             d_model=int(d.get("d_model", 144)),
@@ -181,16 +209,27 @@ def main() -> None:
     # 1. Primary dataset SHA-256 integrity
     manifest = json.loads((SPLITS_DIR / "dataset_manifest.json").read_text())
     n_hashed = 0
+    dataset_errors: List[str] = []
     for fname, meta in manifest["provenance_sha256"].items():
         p = RAW_DATA_DIR / fname
-        assert p.exists(), f"Missing {fname}"
-        assert sha256_file(p) == meta["sha256"], f"Hash mismatch on {fname}"
+        if not p.exists():
+            dataset_errors.append(f"Missing {fname}")
+            continue
+        got_sha = sha256_file(p)
+        if got_sha != meta["sha256"]:
+            dataset_errors.append(f"Hash mismatch on {fname} (got {got_sha[:12]} != {meta['sha256'][:12]})")
+            continue
         n_hashed += 1
+    n_expected_files = len(manifest["provenance_sha256"])
     check_step(
         "1. Primary Dataset Integrity",
         "LIVE RECOMPUTED",
-        True,
-        f"{n_hashed}/{n_hashed} SHA-256 checksums verified (real experimental + UniProt non-pathogen data)",
+        len(dataset_errors) == 0 and n_hashed == n_expected_files,
+        (
+            f"{n_hashed}/{n_expected_files} SHA-256 checksums verified (real experimental + UniProt non-pathogen data)"
+            if not dataset_errors
+            else f"{n_hashed}/{n_expected_files} verified; errors: {'; '.join(dataset_errors[:3])}"
+        ),
     )
 
     # 2. Independent anti-leakage verification directly on CSV split file
@@ -353,88 +392,109 @@ def main() -> None:
 
     # 5. Cross-dataset zero-shot verification (checked against archived JSON; live script: run_persist_ribonanza_eval.py)
     cross_path = PROJECT_ROOT / "results" / "cross_dataset_zero_shot.json"
-    cross_json = json.loads(cross_path.read_text())
-    persist_sec = cross_json["persist_233_zero_shot"]
-    p_ridge = persist_sec["in_solution_kdeg_pcr_sup"]["ThermoRNA-Physics Ridge SUP (Zero-Shot)"]["vs_kdeg_in_solution"]
-    p_hyb50 = persist_sec["in_solution_kdeg_pcr_sup"]["ThermoRNA-Hybrid SUP (Zero-Shot deg_Mg_50C)"]["vs_kdeg_in_solution"]
-    r_2a3_rho = cross_json["ribonanza_1000_zero_shot"]["2A3_MaP_zero_shot"]["ThermoRNA-Hybrid (Zero-Shot)"]["mean_spearman"]
-    r_dms_rust37 = cross_json["ribonanza_1000_zero_shot"]["DMS_MaP_AC_zero_shot"]["ThermoRNA-Rust 37C p_unp"]["mean_spearman"]
+    if not cross_path.exists():
+        check_step(
+            "5. Cross-Dataset Zero-Shot Summary",
+            "ARCHIVED JSON VERIFIED (re-run live via scripts/run_persist_ribonanza_eval.py)",
+            False,
+            f"FAIL: missing {cross_path}",
+        )
+    try:
+        cross_json = json.loads(cross_path.read_text())
+    except Exception as exc:
+        check_step(
+            "5. Cross-Dataset Zero-Shot Summary",
+            "ARCHIVED JSON VERIFIED (re-run live via scripts/run_persist_ribonanza_eval.py)",
+            False,
+            f"FAIL: unreadable JSON in {cross_path.name}: {exc}",
+        )
 
-    paired_comps = persist_sec.get("paired_bootstrap_comparisons")
-    n_paired = 0
-    paired_valid = False
-    if isinstance(paired_comps, dict) and paired_comps:
-        whole_grp = paired_comps.get("whole_amplicon_n193_paired_bootstrap")
-        nluc_grp = paired_comps.get("nluc_cds_n69_paired_bootstrap")
-        if isinstance(whole_grp, dict) and isinstance(nluc_grp, dict):
-            n_paired = len(whole_grp) + len(nluc_grp)
-            all_entries = list(whole_grp.values()) + list(nluc_grp.values())
-            required_keys = {
-                "delta_pearson_r",
-                "delta_pearson_ci95",
-                "p_value_two_sided_pearson",
-                "delta_spearman_rho",
-                "delta_spearman_ci95",
-                "p_value_two_sided_spearman",
-            }
-            paired_valid = n_paired == 12 and all(
-                isinstance(v, dict) and required_keys.issubset(v.keys()) for v in all_entries
-            )
-
-    if not paired_valid:
-        if not paired_comps:
-            paired_status = "FAIL: paired_bootstrap_comparisons missing"
-        else:
-            paired_status = f"FAIL: paired_bootstrap_comparisons incomplete ({n_paired}/12 valid pairs)"
+    cross_ok, cross_errors, cross_summary = validate_cross_dataset_zero_shot(cross_json)
+    n_valid_pairs = cross_summary["n_valid_pairs"]
+    paired_errors = cross_summary["paired_errors"]
+    if cross_summary["paired_valid"]:
+        paired_status = f"PASS: paired bootstrap CIs verified ({n_valid_pairs}/{TOTAL_EXPECTED_PAIRED_COMPARISONS} pairs)"
+    elif any("missing" in err and "paired_bootstrap_comparisons" in err for err in paired_errors):
+        paired_status = "FAIL: paired_bootstrap_comparisons missing"
     else:
-        paired_status = f"PASS: paired bootstrap CIs present ({n_paired} pairs)"
+        err_preview = "; ".join(paired_errors[:3])
+        if len(paired_errors) > 3:
+            err_preview += f"; ... (+{len(paired_errors) - 3} more)"
+        paired_status = (
+            f"FAIL: paired_bootstrap_comparisons invalid "
+            f"({n_valid_pairs}/{TOTAL_EXPECTED_PAIRED_COMPARISONS} valid pairs; {err_preview})"
+        )
 
-    metrics_ok = (
-        p_ridge["pearson_r"] > 0.77
-        and p_hyb50["pearson_r"] > 0.76
-        and r_2a3_rho > 0.42
-        and r_dms_rust37 > 0.55
-    )
+    def _fmt_num(val: object) -> str:
+        return f"{val:.4f}" if isinstance(val, float) else "MISSING"
+
+    non_paired_errors = [e for e in cross_errors if e not in paired_errors]
+    extra_err_note = f"; metric errors: {'; '.join(non_paired_errors[:3])}" if non_paired_errors else ""
     check_step(
         "5. Cross-Dataset Zero-Shot Summary",
         "ARCHIVED JSON VERIFIED (re-run live via scripts/run_persist_ribonanza_eval.py)",
-        metrics_ok and paired_valid,
-        f"PERSIST-seq(n=193 amplicon k_deg) Ridge r={p_ridge['pearson_r']:.4f}/rho={p_ridge['spearman_rho']:.4f}, "
-        f"Hybrid-50C r={p_hyb50['pearson_r']:.4f}/rho={p_hyb50['spearman_rho']:.4f} ({paired_status}); "
-        f"Ribonanza 2A3 Hybrid={r_2a3_rho:.4f}, DMS Rust-37C={r_dms_rust37:.4f}",
+        cross_ok,
+        f"PERSIST-seq(n=193 amplicon k_deg) Ridge r={_fmt_num(cross_summary['p_ridge_r'])}/"
+        f"rho={_fmt_num(cross_summary['p_ridge_rho'])}, "
+        f"Hybrid-50C r={_fmt_num(cross_summary['p_hyb50_r'])}/"
+        f"rho={_fmt_num(cross_summary['p_hyb50_rho'])} ({paired_status}); "
+        f"Ribonanza 2A3 Hybrid={_fmt_num(cross_summary['r_2a3_rho'])}, "
+        f"DMS Rust-37C={_fmt_num(cross_summary['r_dms_rust37'])}{extra_err_note}",
     )
 
     # 6. Therapeutic Pareto Codon Designs: 100% non-pathogen, synonymous translation & live Rust re-scoring
     pareto_json = json.loads((PROJECT_ROOT / "results" / "pareto_therapeutic_designs.json").read_text())
     expected_targets = {"hEPO", "eGFP", "hFIX", "Firefly_Luciferase", "Human_CFTR"}
     actual_targets = set(pareto_json["targets"].keys())
-    assert actual_targets == expected_targets, f"Unexpected targets: {actual_targets}"
+    pareto_errors: List[str] = []
+    if actual_targets != expected_targets:
+        pareto_errors.append(f"Unexpected targets: {sorted(actual_targets)}")
     n_designs_checked = 0
     max_score_diff = 0.0
     for key, tinfo in pareto_json["targets"].items():
+        if key not in prots:
+            pareto_errors.append(f"Unknown therapeutic protein key {key}")
+            continue
         prot = prots[key]["protein"]
         for d in tinfo["designs"]:
             seq = d["sequence"]
-            assert translate_rna(seq) == prot, f"Synonymous translation failed on {key}/{d['label']}"
+            if translate_rna(seq) != prot:
+                pareto_errors.append(f"Synonymous translation failed on {key}/{d['label']}")
             n_designs_checked += 1
-            if d["label"].startswith("ThermoRNA-Pareto"):
-                assert d["max_homopolymer"] <= 4, f"Homopolymer violation on {key}/{d['label']}: {d['max_homopolymer']}"
-            if d["is_pareto_3obj"]:
-                assert d["max_homopolymer"] <= 4, f"Infeasible HP>4 marked Pareto on {key}/{d['label']}"
-        d_cai = next(x for x in tinfo["designs"] if x["label"] == "CAI-Optimal")
-        d_open = next(x for x in tinfo["designs"] if x["label"] == "CAI-Optimal (HP<=4, 5'-Open)")
-        assert d_cai["sequence"] != d_open["sequence"], f"Degenerate CAI baseline on {key}"
-        assert d_open["max_homopolymer"] <= 4
+            if d["label"].startswith("ThermoRNA-Pareto") and d["max_homopolymer"] > 4:
+                pareto_errors.append(f"Homopolymer violation on {key}/{d['label']}: {d['max_homopolymer']}")
+            if d["is_pareto_3obj"] and d["max_homopolymer"] > 4:
+                pareto_errors.append(f"Infeasible HP>4 marked Pareto on {key}/{d['label']}")
+        d_cai = next((x for x in tinfo["designs"] if x["label"] == "CAI-Optimal"), None)
+        d_open = next((x for x in tinfo["designs"] if x["label"] == "CAI-Optimal (HP<=4, 5'-Open)"), None)
+        if d_cai is None or d_open is None:
+            pareto_errors.append(f"Missing CAI baseline(s) on {key}")
+        else:
+            if d_cai["sequence"] == d_open["sequence"]:
+                pareto_errors.append(f"Degenerate CAI baseline on {key}")
+            if d_open["max_homopolymer"] > 4:
+                pareto_errors.append(f"HP>4 on CAI-Open baseline for {key}: {d_open['max_homopolymer']}")
         for lbl in ("CAI-Optimal", "ThermoRNA-Pareto-Balanced"):
-            d = next(x for x in tinfo["designs"] if x["label"] == lbl)
+            d = next((x for x in tinfo["designs"] if x["label"] == lbl), None)
+            if d is None:
+                pareto_errors.append(f"Missing {lbl} on {key}")
+                continue
             live = thermorna_rs.score_mrna_candidate_py(lbl, d["sequence"], prot, 150)
             max_score_diff = max(max_score_diff, abs(float(live["hyd_per_nt_50"]) - float(d["hyd_per_nt_50"])))
-            assert float(live["max_conservation_error"]) < 1e-11
+            if float(live["max_conservation_error"]) >= 1e-11:
+                pareto_errors.append(
+                    f"Conservation error >= 1e-11 on {key}/{lbl}: {float(live['max_conservation_error']):.2e}"
+                )
     check_step(
         "6. Non-Pathogen Therapeutic Pareto Designs (5 Proteins)",
         "LIVE RECOMPUTED",
-        n_designs_checked == 51 and max_score_diff < 1e-4,
-        f"{n_designs_checked}/51 designs across {sorted(actual_targets)} 100% synonymous, strict HP<=4 Pareto feasible, live re-score diff={max_score_diff:.2e}",
+        len(pareto_errors) == 0 and n_designs_checked == 51 and max_score_diff < 1e-4,
+        (
+            f"{n_designs_checked}/51 designs across {sorted(actual_targets)} 100% synonymous, "
+            f"strict HP<=4 Pareto feasible, live re-score diff={max_score_diff:.2e}"
+            if not pareto_errors
+            else f"FAIL: {'; '.join(pareto_errors[:3])}"
+        ),
     )
 
     # 7. Zero-PII, zero hardcoded user path & zero viral-target hygiene scan

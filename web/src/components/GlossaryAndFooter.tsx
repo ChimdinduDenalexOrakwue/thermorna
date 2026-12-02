@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { GLOSSARY_ITEMS } from '../data/verifiedData.ts';
 import { BookIcon, DocIcon, GitHubIcon, XLogoIcon } from './Icons.tsx';
 
-export const PAPER_URL = 'https://doi.org/10.5281/zenodo.24733470';
+export const PAPER_URL = 'https://doi.org/10.5281/zenodo.24733469';
 
 export function GlossaryAndFooter() {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
