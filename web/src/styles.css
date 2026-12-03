@@ -123,6 +123,14 @@ textarea {
   color: var(--color-ink-muted);
 }
 
+section[id] {
+  scroll-margin-top: 64px;
+}
+
+#unfolding-scan {
+  scroll-margin-top: 76px;
+}
+
 .page-shell {
   width: 100%;
   min-height: 100vh;
