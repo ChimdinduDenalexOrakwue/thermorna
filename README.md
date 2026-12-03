@@ -69,7 +69,7 @@ We train strictly on `1,112` short RNAs (`89` clusters), tune on `239` RNAs (`90
 
 > **Important:** Every stability gain below is a **modeled computational estimate** compared with standard `CAI-Optimal` mRNA, **not proven freezer-free shelf life**. Prospective wet-lab synthesis and stability tests are still required. All 5 targets are benign human or reporter proteins (zero pathogens).
 
-| Non-Pathogen Protein (Length, Rust Time) | Flagship Design | Modeled `50°C` Gain vs. CAI | Indep. `DegScore 2.1` | Human `CAI` | `5'-AUG ΔG` (kcal/mol) | `U% / UpA` |
+| Non-Pathogen Protein (Length, Rust Time) | Flagship Design | Modeled `50°C` Gain vs. CAI | External `ViennaRNA 2.8.0 → DegScore 2.1` | Human `CAI` | `5'-AUG ΔG` (kcal/mol) | `U% / UpA` |
 |---|---|---:|---:|---:|---:|---:|
 | **Human EPO (`hEPO`)** (`579 nt`, `18.9 s`) | `ThermoRNA-Pareto-ColdChain` | **1.38×** *(37°C: 1.39×)* | **1.10×** | 0.804 | **−6.53** *(vs −13.49 CAI)* | 18.1% / 10 |
 | **Enhanced GFP (`eGFP`)** (`852 nt`, `13.9 s`) | `ThermoRNA-Pareto-UltraStable` | **1.28×** *(**1.64×** vs ModernaRef)* | **1.07×** *(1.24× vs ref)* | 0.827 | **−6.80** *(vs −17.97 MFE)* | 18.7% / 28 |
@@ -83,7 +83,7 @@ Every flagship design keeps **100% identical amino acids** and obeys `Homopolyme
 
 ## Honest Limits (What ThermoRNA Does Not Prove)
 
-- **Computer estimates, not lab shelf-life proof:** All `51` codon designs are scored with Turner-2004 physics and cross-checked with `ViennaRNA 2.8.0` and `DegScore 2.1`. Real lab synthesis, heat storage tests, and cell protein tests are still needed.
+- **Computer estimates, not lab shelf-life proof:** All `51` codon designs are scored with Turner-2004 physics. We cross-check them with one external pipeline where `ViennaRNA 2.8.0` predicts the `37°C` MFE fold and Stanford `DegScore 2.1` turns its loop types into a single modeled half-life. Real lab synthesis, heat storage tests, and cell protein tests are still needed.
 - **Unmodified RNA letters only:** The folding tables model standard `A/C/G/U` RNA, not chemically modified `N¹`-methylpseudouridine (`m¹Ψ`) or lipid nanoparticle shells.
 - **Banded pair span on very long strands:** Fast folding on kilobase mRNAs (`W = 150` on CFTR, `W = 200` on PERSIST-seq) skips rare base pairs farther apart than `W` letters. That explains why raw banded `AUP` scores lower on length-normalized PERSIST-seq (`0.0946` vs. global ViennaRNA `0.2386`).
 - **Upstream data audit:** Raw Round-1 rows in `RYOS_FULL_23Jul2021.json.zip` copy Mg-free columns into Mg assay columns (`corr = 1.000000`). ThermoRNA loads the clean 5-assay `Kaggle_RYOS_trainset.csv` (max cross-assay `r = 0.8717`) with an automatic runtime guard.
@@ -218,9 +218,9 @@ Models trained strictly on `1,112` `OpenVaccine-107` RNAs and tested with zero r
 <details>
 <summary><strong>4. Full Non-Pathogen Codon Design Comparison Table (5 Proteins, 51 Designs)</strong></summary>
 
-All stability fold ratios below are **modeled computational estimates** (`100%` identical amino acids, independently checked with `ViennaRNA 2.8.0` & `DegScore 2.1`; [`results/pareto_therapeutic_designs.json`](results/pareto_therapeutic_designs.json), [`results/pareto_therapeutic_summary.csv`](results/pareto_therapeutic_summary.csv)):
+All stability fold ratios below are **modeled computational estimates** (`100%` identical amino acids). Each design is cross-checked by one external pipeline where `ViennaRNA 2.8.0` predicts the `37°C` MFE structure and Stanford `DegScore 2.1` turns its loop types into a single modeled half-life ([`results/pareto_therapeutic_designs.json`](results/pareto_therapeutic_designs.json), [`results/pareto_therapeutic_summary.csv`](results/pareto_therapeutic_summary.csv)):
 
-| Protein (Length, Rust Time) | Design Strategy | Modeled `t1/2 (37°C)` | Modeled `t1/2 (50°C)` | Indep. `DegScore 2.1` | `AUP 37°C / 50°C` | Human `CAI` | `5'-AUG dG` (kcal/mol) | `U% / UpA` | Homopolymer | Pareto |
+| Protein (Length, Rust Time) | Design Strategy | Modeled `t1/2 (37°C)` | Modeled `t1/2 (50°C)` | External `ViennaRNA 2.8.0 → DegScore 2.1` | `AUP 37°C / 50°C` | Human `CAI` | `5'-AUG dG` (kcal/mol) | `U% / UpA` | Homopolymer | Pareto |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | **hEPO** (`579 nt`, `18.9 s`) | `CAI-Optimal` | `1.00×` | `1.00×` | `1.00×` | `0.354 / 0.372` | `1.000` | `-13.49` | `12.9% / 4` | `9` | no |
 | | `CAI-Optimal (Homopolymer <= 4, 5'-Open)` | `0.99×` | `1.00×` | `1.01×` | `0.356 / 0.376` | `0.983` | `-6.53` | `14.5% / 4` | `4` | YES |
