@@ -110,7 +110,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                 <InfoTooltip
                   ariaLabel="About PERSIST-seq lab test"
                   align="right"
-                  content="Correlation (Pearson r, 0–1 scale, higher is better) with lab RT-PCR amplicon breakdown rates (k_deg/hr) across 193 full-length mRNAs (504–1,588 nt, Leppek et al. 2022) with zero fine-tuning. Top models have overlapping 95% Pearson ranges; ThermoRNA leads by rank order (p = 0.040 and 0.036)."
+                  content="Bars show Pearson r (0–1 scale, higher is better) against lab RT-PCR breakdown rates (k_deg/hr) on 193 full-length mRNAs (504–1,588 nt, Leppek et al. 2022) with zero fine-tuning. Pearson 95% confidence intervals overlap the top baseline (Nullrecurrent). Separately, ThermoRNA leads on Spearman rank order (Spearman rank-order p = 0.040 for Physics and Spearman p = 0.036 for Hybrid vs. Nullrecurrent)."
                 />
               </div>
               <span className="bench-headline-tag tone-pine mono">r = 0.7739 zero-shot</span>
