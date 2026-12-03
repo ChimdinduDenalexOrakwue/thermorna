@@ -300,13 +300,13 @@ export default function App() {
           <div className="container">
             <div className="hero-grid">
               <div className="hero-left">
-                <p className="hero-kicker">Open-source mRNA stability &amp; codon physics</p>
-                <h1 className="hero-title">Model mRNA loop stability and design synonymous codons</h1>
+                <p className="hero-kicker">Open-source mRNA stability &amp; codon tool</p>
+                <h1 className="hero-title">Protect fragile mRNA loops without changing the protein</h1>
                 <p className="hero-body">
-                  Exposed single-stranded RNA loops undergo spontaneous 2&apos;-OH hydrolysis in
-                  water, while tight knots near the start codon impede ribosome initiation.
-                  ThermoRNA maps Turner-2004 folding across 24°C, 37°C, and 50°C to score fragile
-                  loops and explore synonymous codon trade-offs in silico.
+                  An mRNA strand breaks fastest where its letters hang loose in open loops. If you
+                  fold the whole strand too tight, cells struggle to read the start signal.
+                  ThermoRNA maps how mRNA folds at 24°C, 37°C, and 50°C. It then swaps matching
+                  three-letter codons to shield weak loops while keeping the protein identical.
                 </p>
 
                 <div className="hero-actions desktop-only-flex">
@@ -350,7 +350,7 @@ export default function App() {
                       triggerText="Why does mRNA stability matter?"
                       ariaLabel="Why does mRNA stability matter?"
                       align="right"
-                      content="Single-stranded RNA loops undergo spontaneous 2'-OH hydrolysis in aqueous solution, contributing to chemical instability of mRNA formulations. Computational synonymous codon optimization explores pairing the coding body into stable stems while keeping the 5'-AUG start gate accessible; modeled designs require experimental validation."
+                      content="Loose single-stranded RNA loops snap easily in water. Swapping matching codons lets the strand pair into sturdy stems while keeping the 5'-AUG start open for cells to read. All codon designs here are computer estimates that still need lab tests."
                     />
                   </div>
                 </div>
@@ -367,13 +367,18 @@ export default function App() {
         <section id="try-it" className="workbench-section">
           <div className="container">
             <div className="workbench-top-row">
-              <div className="heading-with-tip">
-                <h2 className="section-title">Try an mRNA sequence</h2>
-                <InfoTooltip
-                  ariaLabel="About the mRNA sequence workbench"
-                  align="left"
-                  content="Pick a therapeutic mRNA preset below or paste any RNA sequence (A, C, G, U) to map base-pairing and loop exposure across temperatures."
-                />
+              <div className="section-heading-stack">
+                <div className="heading-with-tip">
+                  <h2 className="section-title">Try an mRNA sequence</h2>
+                  <InfoTooltip
+                    ariaLabel="About the mRNA sequence workbench"
+                    align="left"
+                    content="Uses exact Turner-2004 RNA folding math at 24°C, 37°C, and 50°C. Presets show four non-pathogen proteins, and pasted sequences fold live in your browser."
+                  />
+                </div>
+                <p className="section-intro">
+                  Pick a real non-pathogen protein below, or paste your own RNA letters (A, C, G, U).
+                </p>
               </div>
 
               <div className="mode-switch desktop-mode-switch" role="tablist" aria-label="Workbench mode">
@@ -534,10 +539,10 @@ export default function App() {
                 />
 
                 <div className="design-scan-bar">
-                  <button type="button" className="secondary-btn" onClick={handleToggleScan}>
+                  <button type="button" className="secondary-btn design-scan-btn" onClick={handleToggleScan}>
                     {showUnfoldingScan
-                      ? 'Hide multi-temperature unfolding map'
-                      : `Inspect per-base 24°C / 37°C / 50°C unfolding (${activePreset.name}) →`}
+                      ? 'Hide heat map across temperatures'
+                      : `See base-by-base heat map (${activePreset.shortName}) →`}
                   </button>
                 </div>
               </>

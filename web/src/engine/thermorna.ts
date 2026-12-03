@@ -1096,8 +1096,8 @@ export function suggestCodonSwap(seq: string, ntIndex0: number): CodonSwapSugges
       currentCodon: seq.slice(start),
       suggestedCodon: null,
       aminoAcid: '?',
-      shortAction: `Position nt ${ntIndex0 + 1} terminal base`,
-      tooltipDetail: 'Terminal nucleotides near the 3\' end do not form a complete codon.',
+      shortAction: `End base at nt ${ntIndex0 + 1}`,
+      tooltipDetail: "Extra letters at the 3' end do not form a full three-letter codon.",
     };
   }
   const codon = seq.slice(start, start + 3);
@@ -1111,7 +1111,7 @@ export function suggestCodonSwap(seq: string, ntIndex0: number): CodonSwapSugges
       suggestedCodon: null,
       aminoAcid: aa,
       shortAction: `Keep 5' codon ${codonIdx0 + 1} open`,
-      tooltipDetail: `Codon ${codonIdx0 + 1} (${codon} → ${aa}) lies inside the 5'-AUG initiation window; keeping it weakly paired preserves ribosome docking.`,
+      tooltipDetail: `Codon ${codonIdx0 + 1} (${codon} → ${aa}) sits near the 5'-AUG start signal. Leaving it loose helps ribosomes grab the strand.`,
     };
   }
 
@@ -1128,7 +1128,7 @@ export function suggestCodonSwap(seq: string, ntIndex0: number): CodonSwapSugges
       suggestedCodon: alt,
       aminoAcid: aa,
       shortAction: `Shield with codon ${codonIdx0 + 1} G–C swap`,
-      tooltipDetail: `Swapping codon ${codonIdx0 + 1} from ${codon} to ${alt} keeps amino acid ${aa} 100% identical while raising local G–C pairing capacity against 50°C unfolding.`,
+      tooltipDetail: `Swapping codon ${codonIdx0 + 1} from ${codon} to ${alt} keeps amino acid ${aa} identical while adding stronger G–C pairing at 50°C.`,
     };
   }
   if (alt) {
@@ -1137,8 +1137,8 @@ export function suggestCodonSwap(seq: string, ntIndex0: number): CodonSwapSugges
       currentCodon: codon,
       suggestedCodon: alt,
       aminoAcid: aa,
-      shortAction: `Pair-tune codon ${codonIdx0 + 1} (${codon}→${alt})`,
-      tooltipDetail: `Synonymous swap ${codon} → ${alt} (amino acid ${aa}) lets the downstream partner codon lock into a complementary stem without altering the protein.`,
+      shortAction: `Tune codon ${codonIdx0 + 1} (${codon}→${alt})`,
+      tooltipDetail: `Swapping ${codon} to ${alt} (same amino acid ${aa}) lets the matching partner codon lock into a paired stem without changing the protein.`,
     };
   }
   return {
@@ -1146,8 +1146,8 @@ export function suggestCodonSwap(seq: string, ntIndex0: number): CodonSwapSugges
     currentCodon: codon,
     suggestedCodon: null,
     aminoAcid: aa,
-    shortAction: `Stabilize partner opposite codon ${codonIdx0 + 1}`,
-    tooltipDetail: `${codon} (${aa}) has a single codon; ThermoRNA pairs it by tuning the opposite complementary codon across the stem.`,
+    shortAction: `Pair partner opposite codon ${codonIdx0 + 1}`,
+    tooltipDetail: `${codon} (${aa}) has only one codon, so ThermoRNA strengthens it by tuning its matching partner across the stem.`,
   };
 }
 

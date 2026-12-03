@@ -160,7 +160,7 @@ export function HeroDiagramDesktop() {
         letterSpacing="0.06em"
         fontFamily="IBM Plex Mono, monospace"
       >
-        01 · VULNERABLE LOOP
+        01 · LOOSE LOOP
       </text>
 
       {/* Thermal vibration ghost arc showing loop fraying */}
@@ -240,7 +240,7 @@ export function HeroDiagramDesktop() {
         fontSize="9.2"
         fontFamily="Instrument Sans, sans-serif"
       >
-        backbone snap
+        strand snaps
       </text>
 
       {/* Weak dashed unpaired interior space */}
@@ -267,7 +267,7 @@ export function HeroDiagramDesktop() {
 
       {/* Single concise bottom caption */}
       <text x="16" y="220" fill="#47505E" fontSize="11" fontWeight="500" fontFamily="Instrument Sans, sans-serif">
-        Unpaired loops fray at 37–50°C
+        Loose loops break faster at 37–50°C
       </text>
 
       {/* Center Transition Connector */}
@@ -281,7 +281,7 @@ export function HeroDiagramDesktop() {
         fontWeight="600"
         fontFamily="IBM Plex Mono, monospace"
       >
-        Trade-off
+        Codon
       </text>
       <text
         x="312"
@@ -292,7 +292,7 @@ export function HeroDiagramDesktop() {
         fontWeight="600"
         fontFamily="IBM Plex Mono, monospace"
       >
-        frontier
+        swaps
       </text>
       <line x1="266" y1="128" x2="352" y2="128" stroke="#47505E" strokeWidth="1.45" />
       <path d="M347 123.5 L354 128 L347 132.5" stroke="#47505E" strokeWidth="1.45" fill="none" />
@@ -429,7 +429,7 @@ export function HeroDiagramDesktop() {
 
       {/* Single concise bottom caption */}
       <text x="384" y="220" fill="#47505E" fontSize="11" fontWeight="500" fontFamily="Instrument Sans, sans-serif">
-        Paired G–C stems hold fold up to 50°C
+        Paired G–C stems stay folded at 50°C
       </text>
     </svg>
   );
@@ -443,7 +443,7 @@ export function HeroDiagramMobile() {
       width="100%"
       style={{ display: 'block' }}
       role="img"
-      aria-label="Vulnerable single-stranded RNA loop fraying under water compared to ThermoRNA shielded G-C stems with an open 5-prime AUG gate"
+      aria-label="Loose single-stranded RNA loop snapping in water compared to ThermoRNA paired G-C stems with an open 5-prime AUG start"
     >
       {/* Left: Vulnerable Loop */}
       <rect x="0.5" y="0.5" width="144" height="137" rx="4" fill="#FAF0ED" stroke="#E9D1C9" />
@@ -456,7 +456,7 @@ export function HeroDiagramMobile() {
         letterSpacing="0.05em"
         fontFamily="IBM Plex Mono, monospace"
       >
-        01 · VULNERABLE
+        01 · LOOSE LOOP
       </text>
 
       <path
@@ -484,10 +484,10 @@ export function HeroDiagramMobile() {
         H₂O·Mg²⁺
       </text>
       <text x="10" y="123" fill="#47505E" fontSize="9.2" fontWeight="500" fontFamily="Instrument Sans, sans-serif">
-        Loops fray at 37–50°C
+        Loops snap at 37–50°C
       </text>
 
-      {/* Center Trade-off Frontier Arrow */}
+      {/* Center Codon Swaps Arrow */}
       <rect x="148" y="42" width="54" height="25" rx="2" fill="#FFFFFF" stroke="#16735B" strokeWidth="1.1" />
       <text
         x="175"
@@ -498,7 +498,7 @@ export function HeroDiagramMobile() {
         fontWeight="600"
         fontFamily="IBM Plex Mono, monospace"
       >
-        Trade-off
+        Codon
       </text>
       <text
         x="175"
@@ -509,7 +509,7 @@ export function HeroDiagramMobile() {
         fontWeight="600"
         fontFamily="IBM Plex Mono, monospace"
       >
-        frontier
+        swaps
       </text>
       <line x1="152" y1="76" x2="196" y2="76" stroke="#47505E" strokeWidth="1.25" />
       <path d="M192 72.8 L197.2 76 L192 79.2" stroke="#47505E" strokeWidth="1.25" fill="none" />

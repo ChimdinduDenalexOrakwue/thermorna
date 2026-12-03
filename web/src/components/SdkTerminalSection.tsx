@@ -66,13 +66,15 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
     python: [
       `import thermorna_rs`,
       ``,
-      `pf = thermorna_rs.fold_partition_py(seq, temp_c=50.0, max_span=150)`,
+      `pf = thermorna_rs.fold_partition_py(seq, 50.0, 150)`,
       `suite = thermorna_rs.run_pareto_design_suite_py(protein_aa)`,
-      `best = min(suite, key=lambda d: d["hyd_per_nt_50"] if d["max_homopolymer"] <= 4 else 9)`,
-      `print(best["label"], f"AUP50={best['aup_50']:.3f}", f"5p={best['dg_5p_init']:.1f}")`,
+      `safe = [d for d in suite if d["max_homopolymer"] <= 4]`,
+      `best = min(safe, key=lambda d: d["hyd_per_nt_50"])`,
+      `print(best["label"], f"AUP50={best['aup_50']:.3f}")`,
     ].join('\n'),
     rust: [
-      `use thermorna_rs::{energy::EnergyParams, partition::fold_partition};`,
+      `use thermorna_rs::energy::EnergyParams;`,
+      `use thermorna_rs::partition::fold_partition;`,
       `use thermorna_rs::designer::run_pareto_design_suite;`,
       ``,
       `let p50 = EnergyParams::at_temperature(50.0);`,
@@ -80,10 +82,10 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
       `let designs = run_pareto_design_suite(protein_aa, 150, 3);`,
     ].join('\n'),
     cli: [
-      `# Exact Turner-2004 partition function + hydrolysis JSON at 50°C`,
+      `# Fold an RNA strand at 50°C and print JSON loop scores`,
       `thermorna-cli "${sampleSeq}" 50.0 150`,
       ``,
-      `# Run standalone verification suite (parity + benchmarks + codon design)`,
+      `# Run Rust tests and full verification checks`,
       `cargo test --release --no-default-features`,
       `python verify_thermorna.py`,
     ].join('\n'),
@@ -101,13 +103,18 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
         <div className="sdk-grid">
           {/* Left: Heading + Single-Row Segmented [ uv | cargo | pip ] Dark Terminal */}
           <div>
-            <div className="heading-with-tip" style={{ marginBottom: 18 }}>
-              <h2 className="section-title">Use in Python or Rust</h2>
-              <InfoTooltip
-                ariaLabel="About Python and Rust SDK"
-                align="left"
-                content="Memory-safe Rust (no unsafe) folding core (thermorna_rs) with native Python bindings (PyO3) and standalone CLI."
-              />
+            <div className="section-heading-stack" style={{ marginBottom: 18 }}>
+              <div className="heading-with-tip">
+                <h2 className="section-title">Use in Python or Rust</h2>
+                <InfoTooltip
+                  ariaLabel="About Python and Rust SDK"
+                  align="left"
+                  content="Safe Rust folding core (thermorna_rs, zero unsafe code) with fast Python bindings (PyO3) and a standalone command-line tool."
+                />
+              </div>
+              <p className="section-intro">
+                Run the exact same folding math and codon designer from your own code or terminal.
+              </p>
             </div>
 
             <div className="terminal-box">
@@ -162,7 +169,7 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
             </div>
           </div>
 
-          {/* Right: 6-Line Code Console */}
+          {/* Right: Clean Code Console (fits cleanly at 1280px & 1440px without clipping) */}
           <div className="console-box">
             <div className="console-tabs-bar">
               <div className="console-tabs" role="tablist" aria-label="Code examples">
@@ -210,23 +217,23 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
               {activeTab === 'python' && (
                 <code>
                   <span className="tok-kw">import</span> thermorna_rs{'\n\n'}
-                  pf = thermorna_rs.fold_partition_py(seq, temp_c=50.0, max_span=150){'\n'}
+                  pf = thermorna_rs.fold_partition_py(seq, 50.0, 150){'\n'}
                   suite = thermorna_rs.run_pareto_design_suite_py(protein_aa){'\n'}
-                  best = min(suite, key=<span className="tok-kw">lambda</span> d: d[
-                  <span className="tok-str">&quot;hyd_per_nt_50&quot;</span>]{' '}
+                  safe = [d <span className="tok-kw">for</span> d{' '}
+                  <span className="tok-kw">in</span> suite{' '}
                   <span className="tok-kw">if</span> d[
-                  <span className="tok-str">&quot;max_homopolymer&quot;</span>] &lt;= 4{' '}
-                  <span className="tok-kw">else</span> 9){'\n'}
+                  <span className="tok-str">&quot;max_homopolymer&quot;</span>] &lt;= 4]{'\n'}
+                  best = min(safe, key=<span className="tok-kw">lambda</span> d: d[
+                  <span className="tok-str">&quot;hyd_per_nt_50&quot;</span>]){'\n'}
                   print(best[<span className="tok-str">&quot;label&quot;</span>],{' '}
-                  <span className="tok-str">f&quot;AUP50={'{best[\'aup_50\']:.3f}'}&quot;</span>,{' '}
-                  <span className="tok-str">f&quot;5p={'{best[\'dg_5p_init\']:.1f}'}&quot;</span>)
+                  <span className="tok-str">f&quot;AUP50={'{best[\'aup_50\']:.3f}'}&quot;</span>)
                 </code>
               )}
 
               {activeTab === 'rust' && (
                 <code>
-                  <span className="tok-kw">use</span> thermorna_rs::{'{'}energy::EnergyParams,
-                  partition::fold_partition{'}'};{'\n'}
+                  <span className="tok-kw">use</span> thermorna_rs::energy::EnergyParams;{'\n'}
+                  <span className="tok-kw">use</span> thermorna_rs::partition::fold_partition;{'\n'}
                   <span className="tok-kw">use</span>{' '}
                   thermorna_rs::designer::run_pareto_design_suite;{'\n\n'}
                   <span className="tok-kw">let</span> p50 = EnergyParams::at_temperature(50.0);
@@ -241,13 +248,13 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
               {activeTab === 'cli' && (
                 <code>
                   <span className="tok-com">
-                    # Exact Turner-2004 partition function + hydrolysis JSON at 50°C
+                    # Fold an RNA strand at 50°C and print JSON loop scores
                   </span>
                   {'\n'}
                   thermorna-cli <span className="tok-str">&quot;{sampleSeq}&quot;</span> 50.0 150
                   {'\n\n'}
                   <span className="tok-com">
-                    # Run standalone verification suite (parity + benchmarks + codon design)
+                    # Run Rust tests and full verification checks
                   </span>
                   {'\n'}
                   cargo test --release --no-default-features{'\n'}

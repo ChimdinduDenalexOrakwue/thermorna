@@ -12477,38 +12477,71 @@ export const PRESET_BY_ID: Record<TargetId, TherapeuticPreset> = THERAPEUTIC_PRE
 
 export const GLOSSARY_ITEMS: GlossaryItem[] = [
   {
-    term: 'Exposed loop risk (AUP)',
+    term: 'Loose loops (AUP)',
     definition:
-      'Average unpaired probability across the mRNA strand. Bases sitting loose in single-stranded loops are free to bend into the 180° geometry where water and Mg²⁺ snap the RNA backbone.',
+      'The average chance a base sits unpaired along an mRNA strand. Loose single-stranded bases bend freely, making it easy for water and magnesium ions to snap the strand.',
   },
   {
-    term: 'Stem-loop shielding',
+    term: 'Paired stems',
     definition:
-      'Pairing complementary bases (especially strong G–C rungs) locks the RNA sugar-phosphate backbone into a rigid A-form helix, suppressing spontaneous chemical cleavage relative to exposed single-stranded loops.',
+      'Sections where RNA letters lock together like ladder rungs, especially strong G–C pairs. Paired stems hold the strand stiff so water breaks it much more slowly than in loose loops.',
   },
   {
-    term: "5' start gate (5'-AUG window)",
+    term: "5' start gate (AUG window)",
     definition:
-      'The first ~30–45 bases surrounding the AUG start signal. Keeping this gate weakly folded (less negative ΔG) facilitates ribosome recruitment and initiation.',
+      'The first ~30 to 45 letters around the AUG start signal. Keeping this spot loosely folded makes it easy for ribosomes to grab the mRNA and begin building protein.',
   },
   {
-    term: 'Trade-off (Pareto) codon frontier',
+    term: 'Matching codon swaps (Pareto frontier)',
     definition:
-      'Because multiple three-letter RNA codons encode the exact same amino acid, ThermoRNA trades off modeled 50°C stability against human codon readability (CAI) without changing a single amino acid of the protein.',
+      'Cells read mRNA in three-letter codons, and most amino acids have several valid codons. Swapping matching codons trades off modeled heat resistance against cell reading speed without changing the protein.',
   },
   {
-    term: '7-state Boltzmann decomposition',
+    term: '7-state fold shapes',
     definition:
-      "Exact partition-function probability that each base sits in a deep stem, stem edge, hairpin loop, internal loop, bulge, multiloop junction, or open 5'/3' tail — summing strictly to 1.000 at every temperature.",
+      'At each base, ThermoRNA finds the exact chance it sits in a deep stem, stem edge, hairpin loop, internal loop, bulge, junction, or open end. Those seven chances always add up to 100%.',
   },
   {
-    term: 'Homopolymer guardrail (≤ 4 nt)',
+    term: 'Letter repeat limit (homopolymer ≤ 4)',
     definition:
-      'Limits runs of identical letters (such as AAAAA or CCCCC) to at most four nucleotides in a row so DNA templates synthesize cleanly and RNA polymerases do not slip during manufacturing.',
+      'Keeps runs of the same letter, like AAAA or CCCC, to four in a row or fewer. Longer repeats cause copying slips when labs print DNA templates and mRNA.',
   },
   {
-    term: 'Codon Adaptation Index (CAI) & MFE',
+    term: 'Human codon match (CAI) & MFE',
     definition:
-      'CAI measures how closely an mRNA uses preferred human codons (1.00 = maximal). MFE (Minimum Free Energy) is the single tightest folded state — optimizing MFE alone often locks the 5′-AUG start gate shut.',
+      'CAI scores how closely an mRNA uses the codons human cells read fastest, up to 1.00. MFE is the single tightest fold, but chasing MFE alone often knots the 5′ start gate shut.',
+  },
+];
+
+export const TECHNICAL_DETAILS: GlossaryItem[] = [
+  {
+    term: 'Exact Rust Turner-2004 engine',
+    definition:
+      'Our pure-Rust engine uses zero unsafe code and matches ViennaRNA 2.8.0 across 24°C, 37°C, and 50°C (r = 0.9998 at 37°C). All 7 shape chances sum to 1.0 within 1.42 × 10⁻¹⁴, and a 4,440-base CFTR strand folds in 2.64 seconds with banded span W = 150.',
+  },
+  {
+    term: 'Strict zero-leakage test splits',
+    definition:
+      'On OpenVaccine-107, models train on 1,112 RNAs (89 clusters), tune on 239 RNAs (90 clusters), and test on 238 held-out RNAs (89 clusters) with max identity 0.4861 and zero shared 18-base stretches. We also test on 1,172 longer 130-nt RNAs and guard against a duplicated column bug found in raw Round-1 JSON exports.',
+  },
+  {
+    term: 'What drives accuracy (size-matched checks)',
+    definition:
+      'At both 1.03M and 1.39M parameters, 37°C 7-state loop physics plus base-pair graphs cut unseen error by ~28% over sequence-only AI (p = 4e-4). Adding 24°C and 50°C neural channels shows no clear MCRMSE gap over 37°C alone (p = 0.070–0.941), though multi-temperature math powers melting maps and 50°C codon design.',
+  },
+  {
+    term: 'Zero-shot lab tests (PERSIST-seq & Ribonanza)',
+    definition:
+      'Without retraining, ThermoRNA Ridge (r = 0.7739, ρ = 0.6046) and Hybrid 50°C (r = 0.7652, ρ = 0.5978) track 193 full-length PERSIST-seq mRNAs, with overlapping Pearson CIs vs. Nullrecurrent (0.7596) and significant rank gains (p = 0.040, 0.036). On 209 mRNAs, looser 5′-AUG starts track higher ribosome load (ρ = +0.1592). On 1,000 unseen Ribonanza RNAs, Hybrid leads 2A3_MaP (0.4376) and training-free Rust 37°C leads DMS_MaP (0.5907).',
+  },
+  {
+    term: 'Five non-pathogen proteins (51 designs)',
+    definition:
+      'We design only benign human and reporter proteins: hEPO (579 nt), eGFP (852 nt), Human Factor IX (hFIX, 1,383 nt, 1.16× modeled 50°C gain), Firefly Luciferase (1,650 nt), and Human CFTR (4,440 nt). All 51 designs keep 100% identical amino acids and stay at 4 or fewer repeats in a row.',
+  },
+  {
+    term: 'Study limits (not lab shelf-life proof)',
+    definition:
+      'Every stability fold ratio here is a computer physics estimate, not proven freezer-free shelf life. The folding math uses standard unmodified RNA letters (A, C, G, U), not N¹-methylpseudouridine (m¹Ψ) or lipid shells, and banded span W = 150–200 skips rare very long-range pairs.',
   },
 ];

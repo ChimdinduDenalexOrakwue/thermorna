@@ -23,13 +23,18 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
     <section id="benchmarks" className="band-section">
       <div className="container">
         <div className="section-header-row">
-          <div className="heading-with-tip">
-            <h2 className="section-title">Verified against wet-lab assays</h2>
-            <InfoTooltip
-              ariaLabel="About experimental verification"
-              align="left"
-              content="Predictive models evaluated on strictly held-out sequence clusters (OpenVaccine-107: 238 test RNAs across 89 clusters) and wet-lab RT-PCR amplicon degradation rates on 193 full-length PERSIST-seq mRNAs with zero data overlap. Modeled codon design estimates are separated below."
-            />
+          <div className="section-heading-stack">
+            <div className="heading-with-tip">
+              <h2 className="section-title">Tested on real lab data</h2>
+              <InfoTooltip
+                ariaLabel="About lab data tests"
+                align="left"
+                content="Checked on unseen RNA groups from OpenVaccine (238 test RNAs across 89 clusters, zero overlap) and real lab breakdown rates on 193 full-length PERSIST-seq mRNAs. Computer-modeled codon designs sit in a separate table below."
+              />
+            </div>
+            <p className="section-intro">
+              We tested ThermoRNA on RNA strands it never saw in training, then checked how well it tracks real lab breakdown rates.
+            </p>
           </div>
 
           <div className="parity-badge-row">
@@ -37,9 +42,9 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
               Pure Rust · r = {BENCHMARKS.viennaParity.r37.toFixed(4)} vs. ViennaRNA
             </span>
             <InfoTooltip
-              ariaLabel="About pure Rust parity"
+              ariaLabel="About pure Rust match"
               align="right"
-              content="Memory-safe Rust (no unsafe) Turner-2004 McCaskill engine matching ViennaRNA 2.8.0 at 24°C/37°C/50°C; all 7 structural state probabilities sum to 1 within 1.42 × 10⁻¹⁴."
+              content="Safe Rust engine (zero unsafe code) matching ViennaRNA 2.8.0 at 24°C, 37°C, and 50°C. All 7 fold-shape chances sum to 100% within 1.42 × 10⁻¹⁴."
             />
           </div>
         </div>
@@ -47,18 +52,22 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
         {/* Side-by-side Wet-Lab Assay Benchmark Cards */}
         <div className="bench-grid">
           {/* Left Card: OOD MCRMSE */}
-          <div className="plate">
+          <div className="plate bench-card">
             <div className="bench-card-header">
               <div className="bench-card-title">
-                <span>Degradation error on unseen RNAs</span>
+                <span>Prediction error on new RNAs</span>
                 <InfoTooltip
-                  ariaLabel="About held-out degradation error benchmark"
+                  ariaLabel="About prediction error on new RNAs"
                   align="left"
-                  content="Mean columnwise RMSE (MCRMSE; lower is better) across 238 held-out OpenVaccine-107 test RNAs spanning 89 sequence clusters (5 assays, 5,000 bootstraps, no shared 18-base substrings). ThermoRNA Hybrid combines multi-temperature physics with neural attention; Physics uses gradient-boosted trees on loop physics; Linear uses Ridge regression. Cuts error 44% vs. ViennaRNA and 29% vs. sequence-only AI; on longer 130-nt held-out RNAs (n = 1,172): 0.3677 vs. 0.4951."
+                  content="Average error (MCRMSE, lower is better) across 238 unseen OpenVaccine-107 RNAs in 89 sequence clusters (no shared 18-base stretches, 5,000-bootstrap tests). Cuts error 44% vs. ViennaRNA and ~28% vs. size-matched sequence-only AI (p = 4e-4). On longer 130-nt RNAs (n = 1,172): 0.3677 vs. 0.4951."
                 />
               </div>
               <span className="bench-headline-tag tone-pine mono">−44% vs. ViennaRNA</span>
             </div>
+
+            <p className="plate-subtitle bench-card-desc">
+              Tested on 238 unseen RNA strands from OpenVaccine. Shorter bars mean smaller errors.
+            </p>
 
             <div className="bench-axis-row mono">
               <span>Model</span>
@@ -94,18 +103,22 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
           </div>
 
           {/* Right Card: PERSIST-seq Direct Transfer (Zero-Origin Scale) */}
-          <div className="plate">
+          <div className="plate bench-card">
             <div className="bench-card-header">
               <div className="bench-card-title">
-                <span>Amplicon degradation rate transfer (PERSIST-seq)</span>
+                <span>Full-length mRNA breakdown (PERSIST-seq)</span>
                 <InfoTooltip
-                  ariaLabel="About PERSIST-seq wet-lab benchmark"
+                  ariaLabel="About PERSIST-seq lab test"
                   align="right"
-                  content="Whole-amplicon Pearson correlation (r; higher is better, zero-origin 0–1 bar scale) against wet-lab RT-PCR in-solution amplicon degradation rates (k_deg, hr⁻¹) across 193 full-length mRNAs (504–1,588 nt, Leppek et al. 2022). Trained strictly on short 107-nt OpenVaccine sequences with zero fine-tuning; 95% bootstrap CIs overlap across top models."
+                  content="Correlation (Pearson r, 0–1 scale, higher is better) with lab RT-PCR amplicon breakdown rates (k_deg/hr) across 193 full-length mRNAs (504–1,588 nt, Leppek et al. 2022) with zero fine-tuning. Top models have overlapping 95% Pearson ranges; ThermoRNA leads by rank order (p = 0.040 and 0.036)."
                 />
               </div>
               <span className="bench-headline-tag tone-pine mono">r = 0.7739 zero-shot</span>
             </div>
+
+            <p className="plate-subtitle bench-card-desc">
+              Trained on short 107-nt RNAs, then tested on 193 full-length lab mRNAs. Longer bars match better.
+            </p>
 
             <div className="bench-axis-row mono">
               <span>Model</span>
@@ -141,17 +154,22 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
           </div>
         </div>
 
-        {/* Distinct Subsection: Modeled In Silico Codon Design Outputs (Separate from Wet-Lab Benchmarks) */}
+        {/* Distinct Subsection: Modeled Codon Design Outputs (Separate from Wet-Lab Benchmarks) */}
         <div className="modeled-section-header">
-          <div className="heading-with-tip">
-            <h3 className="section-subtitle">Modeled in silico codon design outputs</h3>
-            <InfoTooltip
-              ariaLabel="About modeled in silico codon design outputs"
-              align="left"
-              content="Computational Turner-2004 and mechanistic hydrolysis estimates across four non-pathogen therapeutic and reference proteins. All candidates preserve 100% amino-acid identity, enforce Homopolymer ≤ 4 nt, and keep the 5'-AUG initiation window accessible; prospective wet-lab validation is required."
-            />
+          <div className="section-heading-stack">
+            <div className="heading-with-tip">
+              <h3 className="section-subtitle">Modeled codon designs (computer estimates)</h3>
+              <InfoTooltip
+                ariaLabel="About modeled codon designs"
+                align="left"
+                content="Computer estimates using Turner-2004 folding physics across four non-pathogen proteins (a fifth, Human Factor IX, is in the paper and Technical details drawer). Every design keeps the exact protein, limits repeats to 4 letters, and keeps the 5' start open. Lab tests are still needed."
+              />
+            </div>
+            <p className="section-intro">
+              Click any protein row to load its design above. All stability gains are computer estimates, not proven lab shelf life.
+            </p>
           </div>
-          <span className="parity-badge mono">Computational estimates · not wet-lab tested</span>
+          <span className="parity-badge mono">Computer estimates · not lab tested</span>
         </div>
 
         <div className="plate therapeutic-table-card">
@@ -159,9 +177,9 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
             <div className="bench-card-title">
               <span>Modeled 50°C stability estimates (4 non-pathogen proteins)</span>
               <InfoTooltip
-                ariaLabel="About modeled stability estimates table"
+                ariaLabel="About modeled stability table"
                 align="left"
-                content="Relative 50°C in-solution hydrolysis stability predicted by the mechanistic Turner-2004 model vs. standard CAI-Optimal baselines. All designs are computationally modeled in silico candidates (not experimental storage measurements)."
+                content="Predicted 50°C water stability compared with standard human-codon mRNA (CAI-Optimal). These are modeled physics estimates, not freezer-free storage proof."
               />
             </div>
           </div>
@@ -170,20 +188,20 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
             <table className="compact-table">
               <thead>
                 <tr>
-                  <th>Target mRNA</th>
-                  <th className="num">Modeled 50°C Stability</th>
-                  <th className="num">50°C Exposed Loops</th>
+                  <th>Protein</th>
+                  <th className="num">Modeled 50°C gain</th>
+                  <th className="num">50°C loose loops</th>
                   <th className="num">
                     <span className="th-with-tip">
-                      <span>5&apos; Start Gate (kcal/mol)</span>
+                      <span>5&apos; start gate (kcal/mol)</span>
                       <InfoTooltip
                         ariaLabel="About 5-prime start gate column"
                         align="right"
-                        content="5'-AUG 42-nt ensemble free energy (kcal/mol) for modeled Pareto designs vs. standard CAI-Optimal baselines across hEPO, eGFP, Firefly Luciferase, and Human CFTR."
+                        content="Folding energy of the first 42 letters around the AUG start signal. Warmer (less negative) values mean the start site stays open for cells to read."
                       />
                     </span>
                   </th>
-                  <th className="num hide-mobile-col">Synthesis</th>
+                  <th className="num hide-mobile-col">Repeat limit</th>
                 </tr>
               </thead>
               <tbody>
@@ -225,7 +243,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                         <span className="desktop-only-inline">Open </span>
                         {flagship.dg5pInit.toFixed(1)}
                       </td>
-                      <td className="num mono tone-pine hide-mobile-col">Homopolymer ≤ 4 nt</td>
+                      <td className="num mono tone-pine hide-mobile-col">≤ 4 in a row</td>
                     </tr>
                   );
                 })}

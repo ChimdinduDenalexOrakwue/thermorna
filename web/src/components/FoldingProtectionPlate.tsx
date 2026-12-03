@@ -379,8 +379,8 @@ export function FoldingProtectionPlate({
 
   const tooltipCopy =
     baselineAup37Pct !== null
-      ? `First ${n} bases folded with exact Turner-2004 partition-function physics across 37°C / 50°C. Bars below show per-base unpaired exposure versus dashed standard CAI-Optimal mRNA (${baselineAup37Pct.toFixed(1)}% → ${aup37Pct.toFixed(1)}%).`
-      : `First ${n} bases folded live in your browser with exact Turner-2004 partition-function physics across 24°C / 37°C / 50°C (average exposure ${aup37Pct.toFixed(1)}%).`;
+      ? `First ${n} letters folded with exact Turner-2004 math at 37°C and 50°C. Bars show each letter's chance of staying unpaired compared with standard CAI-Optimal mRNA (${baselineAup37Pct.toFixed(1)}% down to ${aup37Pct.toFixed(1)}%).`
+      : `First ${n} letters folded live in your browser using Turner-2004 math across 24°C, 37°C, and 50°C (average loose-loop rate ${aup37Pct.toFixed(1)}%).`;
 
   const ticks = [1, 30, 60, 90, n].filter((v, idx, arr) => v <= n && arr.indexOf(v) === idx);
 
@@ -421,27 +421,32 @@ export function FoldingProtectionPlate({
   return (
     <div className="plate folding-plate">
       <div className="plate-header">
-        <div className="plate-title-with-tip">
-          <h3 className="plate-title">Folding &amp; protection map — {targetLabel}</h3>
-          <InfoTooltip
-            ariaLabel="About folding and protection map"
-            align="left"
-            content={tooltipCopy}
-          />
+        <div className="plate-heading-stack">
+          <div className="plate-title-with-tip">
+            <h3 className="plate-title">Folding &amp; loop map — {targetLabel}</h3>
+            <InfoTooltip
+              ariaLabel="About folding and loop map"
+              align="left"
+              content={tooltipCopy}
+            />
+          </div>
+          <p className="plate-subtitle">
+            Green stems lock letters in pairs. Red bars flag loose loops that break faster; hover or tap a bar to inspect it.
+          </p>
         </div>
 
         <div className="plate-legend" aria-label="Map legend">
           <span className="legend-item">
             <span className="legend-sq" style={{ background: '#2457C5' }} />
-            <span>Open 5&apos; gate</span>
+            <span>Open 5&apos; start</span>
           </span>
           <span className="legend-item">
             <span className="legend-sq" style={{ background: '#16735B' }} />
-            <span>Shielded stem</span>
+            <span>Paired stem</span>
           </span>
           <span className="legend-item">
             <span className="legend-sq" style={{ background: '#C84B31' }} />
-            <span>Exposed loop</span>
+            <span>Loose loop</span>
           </span>
           {caiSmooth && (
             <span className="legend-item">

@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { GLOSSARY_ITEMS } from '../data/verifiedData.ts';
+import { GLOSSARY_ITEMS, TECHNICAL_DETAILS } from '../data/verifiedData.ts';
 import { BookIcon, DocIcon, GitHubIcon, XLogoIcon } from './Icons.tsx';
 
 export const PAPER_URL = 'https://doi.org/10.5281/zenodo.24733469';
 
 export function GlossaryAndFooter() {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [techOpen, setTechOpen] = useState(false);
 
   return (
     <>
-      {/* Quiet Collapsible Drawer: Title Only (Zero Subtitle) */}
+      {/* Quiet Collapsible Drawers */}
       <section className="drawers-section">
         <div className="container">
           <div className="drawer-row">
@@ -30,6 +31,34 @@ export function GlossaryAndFooter() {
               <div className="drawer-body">
                 <div className="glossary-grid">
                   {GLOSSARY_ITEMS.map((item) => (
+                    <div key={item.term}>
+                      <div className="glossary-term">{item.term}</div>
+                      <div className="glossary-def">{item.definition}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="drawer-row">
+            <button
+              type="button"
+              className="drawer-trigger"
+              aria-expanded={techOpen}
+              onClick={() => setTechOpen((v) => !v)}
+            >
+              <span className="drawer-title-wrap">
+                <DocIcon color="#646E7D" />
+                <span className="drawer-title">Technical details &amp; study limits</span>
+              </span>
+              <span className="drawer-icon">{techOpen ? '−' : '+'}</span>
+            </button>
+
+            {techOpen && (
+              <div className="drawer-body">
+                <div className="glossary-grid">
+                  {TECHNICAL_DETAILS.map((item) => (
                     <div key={item.term}>
                       <div className="glossary-term">{item.term}</div>
                       <div className="glossary-def">{item.definition}</div>

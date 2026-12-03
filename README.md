@@ -2,7 +2,7 @@
 
 [![Web App](https://img.shields.io/badge/web-thermorna.com-C84B31)](https://thermorna.com)
 [![Checkpoints](https://img.shields.io/badge/checkpoints-v0.1.0--checkpoints-047857)](https://github.com/ChimdinduDenalexOrakwue/thermorna/releases/tag/v0.1.0-checkpoints)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24733470.svg)](https://doi.org/10.5281/zenodo.24733470)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24733469.svg)](https://doi.org/10.5281/zenodo.24733469)
 [![PyPI](https://img.shields.io/pypi/v/thermorna?color=2457C5)](https://pypi.org/project/thermorna/)
 [![Rust Engine](https://img.shields.io/pypi/v/thermorna-rs?label=thermorna-rs&color=C84B31)](https://pypi.org/project/thermorna-rs/)
 [![CI](https://github.com/ChimdinduDenalexOrakwue/thermorna/actions/workflows/ci.yml/badge.svg)](https://github.com/ChimdinduDenalexOrakwue/thermorna/actions/workflows/ci.yml)
@@ -12,70 +12,81 @@
 
 ## The Problem in Plain English
 
-Every mRNA therapeutic is a fragile molecular ribbon carrying a protein recipe inside an aqueous formulation. Unlike double-stranded DNA, RNA carries a reactive chemical hook (`2'-OH`) on every nucleotide: wherever the ribbon stays loose and unpaired, water and $\mathrm{Mg}^{2+}$ can cleave the strand via in-line transesterification. Yet naively folding the entire coding sequence into a super-tight hairpin creates an opposite liability: it locks up the `5'-AUG` start gate so human ribosomes struggle to initiate translation, elevates innate-immunity uridine/`UpA` motifs, and introduces long repeating homopolymer runs (`> 4 nt`) that impede DNA/RNA synthesis. **ThermoRNA** models both sides of that trade-off—computing exact multi-temperature Boltzmann loop ensembles to predict chemical degradation hotspots and designing synonymous codons under explicit manufacturability and initiation constraints while keeping the encoded protein 100% identical.
+Every mRNA medicine is a fragile strand of genetic code floating in water. Unlike double-stranded DNA, each RNA letter carries a reactive chemical group (`2'-OH`). When a section of mRNA hangs loose in an open loop, water and magnesium ions (`Mg²⁺`) can snap the strand right there.
 
-![ThermoRNA Multi-Temperature Hydrolysis & Synonymous mRNA Codon Design](docs/figures/thermorna_hero.svg)
+You might think the fix is simple: fold the whole strand as tightly as possible. That backfires for three reasons:
+1. Tight knots near the `5'-AUG` start signal block cells from reading the mRNA.
+2. Careless letter choices add extra `U` and `UpA` pairs that break fast and trigger cell stress.
+3. Long streaks of the same letter (`> 4` in a row, like `AAAAA`) cause copying slips during lab synthesis.
 
----
+**ThermoRNA** tackles both sides of this puzzle. It maps how an mRNA strand folds at `24°C`, `37°C`, and `50°C`, predicts where loops will break, and swaps matching three-letter codons to shield weak spots while keeping the protein 100% identical.
 
-## Why This Is Hard (And Where Standard AI Breaks)
-
-Predicting RNA hydrolysis requires knowing the **entire thermal ensemble** of conformations an mRNA samples across ambient (`24°C`), physiological (`37°C`), and thermal-stress (`50°C`) temperatures—not just a single minimum-free-energy (MFE) snapshot. Classic baselines (`ViennaRNA` average unpaired probability, `AUP`; `DegScore 2.1`) collapse everything into a single 37°C snapshot, missing how weak hairpins unzip under thermal stress and overlooking exact loop geometry (`hairpin`, `bulge`, `internal`, `multiloop`, `exterior`).
-
-Pure sequence neural networks face a different failure mode: mRNA degradation training sets are short (`107`-nt OpenVaccine hairpins), whereas real human therapeutic mRNAs span `579–4,440+` nucleotides. Sequence-only deep networks overfit short training motifs (`0.3389` MCRMSE at `1.05M` params and `0.3377` at `1.42M` params on held-out sequence clusters; `0.4668–0.4680` on longer `130`-nt sequences from a held-out round) and fail to extrapolate equilibrium base pairing across unseen kilobase transcripts. Meanwhile, naive MFE-only codon optimizers trap the `5'-AUG` start site (`−17.97 kcal/mol` on eGFP; `−14.45 kcal/mol` on Human CFTR) and introduce unmanufacturable homopolymer runs (`> 4 nt`).
-
----
-
-## How It Works (The Core Breakthrough)
-
-**ThermoRNA** couples an exact pure-Rust statistical-mechanics engine with multi-temperature degradation physics and a manufacturability-constrained synonymous codon designer:
-
-1. **Memory-Safe Rust (`0 unsafe`) Exact Turner-2004 7-State Partition Function (`thermorna_rs`):** Rather than relying on Monte Carlo sampling or single-MFE snapshots, `thermorna_rs` analytically derives all **7 exact Boltzmann loop-context probabilities** ($p_{\text{ext}}, p_{\text{hp}}, p_{\text{bulge}}, p_{\text{int}}, p_{\text{ml}}, p_{\text{paired\_deep}}, p_{\text{paired\_closing}}$) at arbitrary temperatures (`24°C`, `37°C`, `50°C`) in one exact inside–outside pass—verified to **`≤ 1.42 × 10⁻¹⁴`** probability-sum error and **`r = 0.9998`** parity against `ViennaRNA 2.8.0`, running `24–29%` faster on 1 thread (`1.17 s` vs. `1.65 s` for 100 RNAs at `37°C`) and scaling cleanly via $O(N W^2)$ overflow-free banded folding to full-length **`4,440`-nt Human CFTR** (`2.64 s`, `cons_err = 1.77 × 10⁻¹³`).
-2. **Exact Boltzmann Physics + Pair-Biased Graph Attention (`ThermoRNA-Physics` & `ThermoRNA-Hybrid`):** Feeding exact 7-state loop ensembles and base-pair probability (BPP) graphs into linear `Ridge`, `HistGBDT`, or a length-equivariant Pair-Biased Graph Transformer + Gated Dilated Conv1D slashes OOD degradation error by `~28%` vs. parameter-matched sequence-only deep learning.
-3. **Non-Pathogen Synonymous Multi-Objective Codon Designer (`ThermoRNA-Pareto`):** Combines frame-0 stem-loop codon-block Turner-2004 dynamic programming, explicit **5'-AUG initiation decoupling** (empirically grounded on PERSIST-seq wet-lab ribosome-loading data: `n = 209`, `ρ = +0.1592`), and BPP-guided compensatory paired-codon (`A-U/G-U → G-C`) refinement under strict `Homopolymer ≤ 4 nt` manufacturability—guaranteeing **100% identical amino-acid translation**.
+![ThermoRNA Multi-Temperature Hydrolysis & Non-Pathogen mRNA Codon Design](docs/figures/thermorna_hero.svg)
 
 ---
 
-## Real-World Wet-Lab Benchmarks & Modeled Design Results
+## Why Standard Tools Fall Short
 
-Every experimental benchmark below is audited on strictly held-out splits (`238` test RNAs across `89` sequence clusters; `0` shared 18-mers, max positional identity `0.4861`, two-sided 5,000-bootstrap tests) with zero synthetic data ([`results/ood_benchmarks.json`](results/ood_benchmarks.json), [`results/capacity_matched_ablation.json`](results/capacity_matched_ablation.json), [`results/cross_dataset_zero_shot.json`](results/cross_dataset_zero_shot.json), [`results/pareto_therapeutic_summary.csv`](results/pareto_therapeutic_summary.csv)):
+An mRNA strand does not sit in one frozen shape. As heat rises from room temperature (`24°C`) to body heat (`37°C`) to heat stress (`50°C`), weak pairs unzip and expose new loops. Older baselines like `ViennaRNA` average unpaired probability (`AUP`) and `DegScore 2.1` look at a single `37°C` snapshot, so they miss how loops open under heat.
 
-- **`−44.0%` Lower Held-Out Degradation Error (Capacity-Matched):** On `OpenVaccine-107` Cluster-OOD (`238` RNAs across `89` clusters), flagship `ThermoRNA-Hybrid (Multi-Temp, 1.39M)` reaches **`0.2415` MCRMSE** (`r = 0.8662`, `ρ = 0.8501`)—cutting error by **`−44.0%`** vs. `ViennaRNA-AUP` (`0.4310`), **`−41.2%`** vs. `DegScore 2.1` (`0.4110`), **`−28.7%`** vs. `1.05M` `Seq-Only Neural` (`0.3389`), and **`−28.5%`** vs. `1.42M` `Seq-Only Neural` (`0.3377`; two-sided paired bootstrap `p = 4.0 × 10⁻⁴`). On `OpenVaccine-130` Length+Round OOD (`n = 1,172`), it reaches **`0.3677`** (`−25.7%` vs. `ViennaRNA-AUP` `0.4951`; strict zero-20mer `0.3681`).
-- **Honest Capacity-Matched Multi-Temperature Ablation (`~1.03M` and `~1.39M`):** At `~1.03M` parameters, `ThermoRNA-Hybrid 37°C-Only` (`0.2425` / `0.3696`) and `Multi-Temp` (`0.2443` / `0.3699`) both beat `1.05M Seq-Only Neural` by `~28%` (`p = 4.0 × 10⁻⁴`). Directly comparing `Multi-Temp` vs. `37°C-Only` shows **no statistically significant MCRMSE difference** at either `1.03M` (`107: Δ = +0.00185, p = 0.070`; `130: Δ = +0.00032, p = 0.528`) or `1.39M` (`107: Δ = +0.00006, p = 0.941`; `130: Δ = −0.00063, p = 0.142`). Exact `37°C` 7-state Boltzmann loop physics + pair-biased graph topology drives the OOD gain, while multi-temperature partition functions supply direct thermal-melting profiles and `50°C` design objectives.
-- **Zero-Shot Transfer on Full-Length PERSIST-seq Amplicon Degradation Rates (`n = 193`, `504–1,588 nt`):** Trained strictly on `1,112` short `107`-nt RNAs, `ThermoRNA-Physics Ridge` ranks `#1` on wet-lab amplicon degradation rate `k_deg/hr` (**`r = 0.7739`**, **`ρ = 0.6046`**) and `ThermoRNA-Hybrid (50°C)` ranks `#2` (`r = 0.7652`, `ρ = 0.5978`)—with overlapping Pearson CIs vs. published Kaggle `#1` `Nullrecurrent` (`r = 0.7596, p = 0.329/0.635`) and statistically significant Spearman rank gains (`Δρ = +0.0757, p = 0.040`; `Δρ = +0.0689, p = 0.036`). On constant-length `NLuc Eterna` (`n = 69`), `Hybrid (pH 10)` ranks 1st (`ρ = 0.6144, r = 0.6508`, overlapping CIs vs. `DegScore 2.1`/`Kazuki2`) while `Hybrid (50°C)` ranks **2nd by Spearman (`0.6083`) and 5th by Pearson (`0.6016`)**. On **Stanford Ribonanza** (`1,000` paired unseen RNAs), `ThermoRNA-Hybrid` leads `2A3_MaP` (`0.4376` vs. `0.4099`) while training-free `ThermoRNA-Rust 37°C` leads `DMS_MaP` (`0.5907`).
+Sequence-only deep learning has a different problem. Public RNA breakdown datasets contain short strands (`107` bases), while real human mRNAs run `579` to `4,440+` bases long. Neural networks trained on raw letters memorize short patterns and lose accuracy on new RNA families (`0.3389` error at `1.05M` params; `0.3377` at `1.42M` params).
 
-### Wet-Lab Held-Out Degradation & Zero-Shot Transfer Benchmarks
+---
 
-| Model | Params | 107-Cluster MCRMSE ↓ (`238` RNAs, `89` clusters) | 130-nt Held-Out MCRMSE ↓ (`n=1,172`) | PERSIST-seq `k_deg/hr` `r` / `ρ` ↑ (`n=193`) | Ribonanza `2A3` / `DMS` `ρ` ↑ |
+## How ThermoRNA Works
+
+ThermoRNA pairs a fast physics engine with machine learning and a safe codon designer:
+
+1. **Pure-Rust Folding Engine (`thermorna_rs`, zero `unsafe` code):** Most tools guess shapes by random sampling. Our engine computes the exact chance each base sits in **7 fold shapes** (deep stem, stem edge, hairpin loop, internal loop, bulge, junction, or open end) at `24°C`, `37°C`, and `50°C`. Those 7 chances sum to `1.0` within `1.42 × 10⁻¹⁴`, matching `ViennaRNA 2.8.0` (`r = 0.9998` at `37°C`) while running `24–29%` faster on 1 thread. Banded folding handles full-length `4,440`-base Human CFTR in `2.64 s`.
+2. **Physics-Guided Breakdown Models (`ThermoRNA-Physics` & `ThermoRNA-Hybrid`):** We feed exact 7-state loop chances and base-pair graphs into linear `Ridge`, `HistGBDT`, or a graph neural net. This cuts error on unseen RNAs by `~28%` compared to size-matched sequence-only AI (`p = 4.0 × 10⁻⁴`).
+3. **Non-Pathogen Codon Designer (`ThermoRNA-Pareto`):** Searches matching codons that build the exact same amino acids. It builds strong `G–C` paired stems along the body and keeps the `5'-AUG` start gate open (backed by lab ribosome data, `n = 209`, `ρ = +0.1592`). It also cuts `UpA` pairs and caps identical letters at `≤ 4` in a row.
+
+---
+
+## Key Results
+
+### 1. Real Lab Benchmarks (Strict Held-Out Splits, Zero Synthetic Data)
+
+We train strictly on `1,112` short RNAs (`89` clusters), tune on `239` RNAs (`90` clusters), and test on `238` unseen RNAs (`89` clusters, zero shared 18-base stretches, max identity `0.4861`). We then test untouched (zero-shot) on longer `130`-nt RNAs (`n = 1,172`), full-length `PERSIST-seq` lab mRNAs (`n = 193`), and `Stanford Ribonanza` RNAs (`n = 1,000`).
+
+| Model | Params | 107-nt Unseen Error ↓ (MCRMSE) | 130-nt Unseen Error ↓ (MCRMSE) | PERSIST-seq Lab `k_deg/hr` `r` / `ρ` ↑ (`n=193`) | Ribonanza `2A3` / `DMS` `ρ` ↑ (`n=1,000`) |
 |---|---:|---:|---:|---:|---:|
 | `ViennaRNA` (Published) | — | 0.4310 | 0.4951 | 0.6599 / 0.5753 | 0.4099 / 0.5905 |
 | `DegScore 2.1` (Published) | — | 0.4110 | 0.4863 | 0.7198 / 0.5620 | — |
-| `Nullrecurrent` (Kaggle #1, Pub.) | — | — | — | 0.7596 / 0.5289 | — |
-| `Seq-Only Neural (1.05M / 1.42M)` | 1.05M / 1.42M | 0.3389 / 0.3377 | 0.4668 / 0.4680 | — | — |
+| `Nullrecurrent` (Kaggle #1) | — | — | — | 0.7596 / 0.5289 | — |
+| `Seq-Only Neural` | 1.05M / 1.42M | 0.3389 / 0.3377 | 0.4668 / 0.4680 | — | — |
 | **`ThermoRNA-Physics (Ridge)`** | 1.5k | 0.3099 | 0.4298 | **0.7739 / 0.6046** | 0.4085 / 0.4505 |
 | **`ThermoRNA-Physics (HistGBDT)`** | trees | 0.2671 | 0.3939 | — | — |
-| `ThermoRNA-Hybrid (37°C / MT, 1.03M)` | 1.03M | 0.2425 / 0.2443 | 0.3696 / 0.3699 | — | — |
-| **`ThermoRNA-Hybrid (Multi-Temp, 1.39M)`** | 1.39M | **0.2415** *(37°C: 0.2414)* | **0.3677** *(37°C: 0.3683)* | 0.7652 / 0.5978 *(50°C)* | **0.4376** / 0.4797 |
+| `ThermoRNA-Hybrid (37°C / MT)` | 1.03M | 0.2425 / 0.2443 | 0.3696 / 0.3699 | — | — |
+| **`ThermoRNA-Hybrid (Multi-Temp)`** | 1.39M | **0.2415** *(37°C: 0.2414)* | **0.3677** *(37°C: 0.3683)* | 0.7652 / 0.5978 *(50°C)* | **0.4376** / 0.4797 |
 
-*(Training-free Turner-2004 `ThermoRNA-Rust 37°C` reaches `0.5907` on Ribonanza `DMS_MaP`, and 29-weight Fixed A Priori `ThermoRNA-Mechanistic` reaches `r = 0.7283` on PERSIST-seq.)*
+*Headline takeaways:*
+- **44% lower error than ViennaRNA** (`0.2415` vs. `0.4310`) and **~28% lower error than size-matched sequence-only AI** (`p = 4.0 × 10⁻⁴`) on unseen `107`-nt RNA clusters.
+- **What actually drives that gain:** At both `1.03M` and `1.39M` parameters, adding `37°C` 7-state loop physics and base-pair graphs explains the `~28%` drop. Adding `24°C/50°C` neural channels gives **no statistically clear MCRMSE change** over `37°C`-only (`p = 0.070–0.941`). Multi-temperature folding matters most for thermal melting curves and `50°C` codon design.
+- **Zero-shot jump to full-length lab mRNAs:** Trained only on `107`-nt RNAs, `ThermoRNA-Physics Ridge` (`r = 0.7739`, `ρ = 0.6046`) and `ThermoRNA-Hybrid 50°C` (`r = 0.7652`, `ρ = 0.5978`) track `193` full-length `PERSIST-seq` mRNAs (`504–1,588` nt). Pearson CIs overlap with `Nullrecurrent` (`r = 0.7596`, `p = 0.329 / 0.635`), while Spearman rank gains are statistically significant (`p = 0.040 / 0.036`). Training-free `ThermoRNA-Rust 37°C` leads `Ribonanza DMS_MaP` (`0.5907`).
 
-### Modeled In Silico Non-Pathogen Codon Design Outputs (`51/51` Verified, `Homopolymer ≤ 4 nt`)
+### 2. Modeled Codon Designs Across 5 Non-Pathogen Proteins (`51/51` Verified)
 
-*Important: All stability fold ratios below are **modeled computational estimates** (not wet-lab storage measurements); prospective experimental synthesis and accelerated stability assays are required.*
+> **Important:** Every stability gain below is a **modeled computational estimate** compared with standard `CAI-Optimal` mRNA, **not proven freezer-free shelf life**. Prospective wet-lab synthesis and stability tests are still required. All 5 targets are benign human or reporter proteins (zero pathogens).
 
-| Non-Pathogen Target Protein (Length, Rust Time) | Flagship Design | Modeled `50°C` Stability vs. CAI | Indep. `DegScore 2.1` Estimate | Human `CAI` | `5'-AUG ΔG` (kcal/mol) | `U% / UpA` |
+| Non-Pathogen Protein (Length, Rust Time) | Flagship Design | Modeled `50°C` Gain vs. CAI | Indep. `DegScore 2.1` | Human `CAI` | `5'-AUG ΔG` (kcal/mol) | `U% / UpA` |
 |---|---|---:|---:|---:|---:|---:|
 | **Human EPO (`hEPO`)** (`579 nt`, `18.9 s`) | `ThermoRNA-Pareto-ColdChain` | **1.38×** *(37°C: 1.39×)* | **1.10×** | 0.804 | **−6.53** *(vs −13.49 CAI)* | 18.1% / 10 |
 | **Enhanced GFP (`eGFP`)** (`852 nt`, `13.9 s`) | `ThermoRNA-Pareto-UltraStable` | **1.28×** *(**1.64×** vs ModernaRef)* | **1.07×** *(1.24× vs ref)* | 0.827 | **−6.80** *(vs −17.97 MFE)* | 18.7% / 28 |
-| **Firefly Luciferase** (`1,650 nt`, `21.8 s`) | `ThermoRNA-Pareto-ColdChain` | **1.17×** *(37°C: 1.18×)* | **1.05×** | 0.842 | **−2.53** *(vs −9.14 CAI)* | 20.0% / 33 |
 | **Human Factor IX (`hFIX`)** (`1,383 nt`, `23.6 s`) | `ThermoRNA-Pareto-UltraStable` | **1.16×** *(37°C: 1.20×)* | **1.01×** | 0.814 | **−5.11** *(vs −11.06 CAI)* | 20.4% / 52 |
+| **Firefly Luciferase** (`1,650 nt`, `21.8 s`) | `ThermoRNA-Pareto-ColdChain` | **1.17×** *(37°C: 1.18×)* | **1.05×** | 0.842 | **−2.53** *(vs −9.14 CAI)* | 20.0% / 33 |
 | **Human CFTR (`P13569`)** (`4,440 nt`, `91.5 s`) | `ThermoRNA-Pareto-ColdChain` | **1.11×** *(37°C: 1.12×)* | **1.02×** | 0.827 | **−3.23** *(vs −12.47 CAI)* | 22.1% / 127 |
 
-> ### What It Does Not Do (Honest Limitations)
-> - **Modeled in silico designs vs. wet-lab storage validation:** All `51` non-pathogen codon designs are computationally evaluated using Turner-2004 thermodynamics and independently checked with `ViennaRNA 2.8.0` and `DegScore 2.1`; prospective chemical synthesis, accelerated hydrolysis testing, and cellular expression assays remain essential before clinical use.
-> - **Banded span trade-off on very long-range base pairs (`> 200 nt`):** Fast banded folding enables `2.64 s` `4,440`-nt Human CFTR folding (`W = 150`) and `0.81 s` `1,098`-nt PERSIST-seq folding (`W = 200`), omitting rare `> W` pairings (explaining lower raw training-free banded `AUP` on length-normalized PERSIST-seq `0.0946` vs. global ViennaRNA `0.2386`).
-> - **Canonical uridine parameters vs. `m¹Ψ`:** `thermorna_rs` uses canonical unmodified Turner-2004 ribonucleotide parameters (`A/C/G/U`), not `N¹`-methylpseudouridine (`m¹Ψ`) parameters or LNP delivery dynamics.
-> - **Upstream dataset audit note:** Round-1 rows inside `RYOS_FULL_23Jul2021.json.zip` duplicate magnesium-free columns into magnesium-assay columns (`corr = 1.000000`). `ThermoRNA` anchors on the verified 5-assay `Kaggle_RYOS_trainset.csv` (max raw cross-assay `r = 0.8717`) with a runtime anti-duplication guard.
+Every flagship design keeps **100% identical amino acids** and obeys `Homopolymer ≤ 4 nt`.
+
+---
+
+## Honest Limits (What ThermoRNA Does Not Prove)
+
+- **Computer estimates, not lab shelf-life proof:** All `51` codon designs are scored with Turner-2004 physics and cross-checked with `ViennaRNA 2.8.0` and `DegScore 2.1`. Real lab synthesis, heat storage tests, and cell protein tests are still needed.
+- **Unmodified RNA letters only:** The folding tables model standard `A/C/G/U` RNA, not chemically modified `N¹`-methylpseudouridine (`m¹Ψ`) or lipid nanoparticle shells.
+- **Banded pair span on very long strands:** Fast folding on kilobase mRNAs (`W = 150` on CFTR, `W = 200` on PERSIST-seq) skips rare base pairs farther apart than `W` letters. That explains why raw banded `AUP` scores lower on length-normalized PERSIST-seq (`0.0946` vs. global ViennaRNA `0.2386`).
+- **Upstream data audit:** Raw Round-1 rows in `RYOS_FULL_23Jul2021.json.zip` copy Mg-free columns into Mg assay columns (`corr = 1.000000`). ThermoRNA loads the clean 5-assay `Kaggle_RYOS_trainset.csv` (max cross-assay `r = 0.8717`) with an automatic runtime guard.
 
 ---
 
@@ -84,13 +95,13 @@ Every experimental benchmark below is audited on strictly held-out splits (`238`
 ### Install
 
 ```bash
-# Recommended: install Python package + compiled pure-Rust extension via uv
+# Recommended: Python package + compiled pure-Rust engine via uv
 uv add thermorna
 
-# Or with pip
+# Or install with pip
 pip install thermorna
 
-# Standalone memory-safe Rust CLI (from repo checkout)
+# Standalone safe-Rust CLI (from repo checkout)
 cd rust && cargo run --release --no-default-features --bin thermorna-cli -- GGAAACGCUUCGGCGUUUGGAAACGCUUCGGCGAAA 37.0 0
 ```
 
@@ -104,47 +115,162 @@ res = thermorna_rs.fold_partition_py(seq, 37.0, 0, 1e-4, True)
 print(f"dG_ens={res['ensemble_dg']:.2f} kcal/mol  AUP={res['aup']:.4f}  cons_err={res['max_conservation_error']:.2e}")
 ```
 
-### Model Checkpoints & Verification
+### Checkpoints & Reproducibility Commands
 
-All **9 PyTorch `.pt` checkpoints** (`3` flagship + `6` capacity-matched ablation models), `thermorna_physics_ridge.npz`, `ood_predictions.npz`, and exact `SHA256SUMS.txt` are published at:
-- **[GitHub Release `v0.1.0-checkpoints`](https://github.com/ChimdinduDenalexOrakwue/thermorna/releases/tag/v0.1.0-checkpoints)**
+All **9 PyTorch `.pt` checkpoints** (`3` flagship + `6` size-matched ablation models), `thermorna_physics_ridge.npz`, `ood_predictions.npz`, and `SHA256SUMS.txt` live at **[GitHub Release `v0.1.0-checkpoints`](https://github.com/ChimdinduDenalexOrakwue/thermorna/releases/tag/v0.1.0-checkpoints)**.
 
 ```bash
-# Memory-safe Rust (no unsafe) clippy + unit tests
+# 1. Pure-Rust zero-unsafe clippy + unit tests
 cd rust && RAYON_NUM_THREADS=4 cargo clippy --no-default-features -- -D warnings && cargo test --release --no-default-features && cd ..
 
-# Python + Rust unit test suite (14 tests; runs cleanly without external raw datasets)
+# 2. Python + Rust unit tests (14 tests; runs without external raw datasets)
 RAYON_NUM_THREADS=4 uv run pytest -v tests/test_thermorna.py
 
-# Standalone reproducibility verifier (downloads & SHA-256-verifies v0.1.0-checkpoints,
-# runs live PyTorch re-inference + two-sided 5,000-bootstrap CIs, explicitly labels
-# [LIVE RECOMPUTED] vs [ARCHIVED JSON VERIFIED])
+# 3. Full verifier (SHA-256 checks, live PyTorch re-inference, 5,000-bootstrap CIs)
 python verify_thermorna.py
 ```
 
 ---
 
-## Technical Architecture, Verification & Sister Projects
+## Technical Details & Full Tables
 
-- **Verified artifacts & checkpoints:** [`results/vienna_parity_benchmark.json`](results/vienna_parity_benchmark.json), [`results/ood_benchmarks.json`](results/ood_benchmarks.json), [`results/capacity_matched_ablation.json`](results/capacity_matched_ablation.json), [`results/cross_dataset_zero_shot.json`](results/cross_dataset_zero_shot.json), [`results/pareto_therapeutic_designs.json`](results/pareto_therapeutic_designs.json), [`results/checkpoints/checkpoint_manifest.json`](results/checkpoints/checkpoint_manifest.json), [`results/checkpoints/SHA256SUMS.txt`](results/checkpoints/SHA256SUMS.txt), [`data/splits/dataset_manifest.json`](data/splits/dataset_manifest.json), and **[Release `v0.1.0-checkpoints`](https://github.com/ChimdinduDenalexOrakwue/thermorna/releases/tag/v0.1.0-checkpoints)**.
-- **Source layout:** [`rust/`](rust/) (memory-safe Rust Turner-2004 engine & codon designer, no `unsafe`), [`src/thermorna/`](src/thermorna/) (data splits, features, neural models, two-sided 5,000-bootstrap metrics), [`scripts/`](scripts/) (reproducible benchmark runners), [`web/`](web/) (client-side workbench powering **[thermorna.com](https://thermorna.com)**), and standalone verifier [`verify_thermorna.py`](verify_thermorna.py).
-- **Preprint (Zenodo):** [DOI: 10.5281/zenodo.24733470](https://doi.org/10.5281/zenodo.24733470) ([Zenodo Record 24733470](https://zenodo.org/records/24733470)).
+<details>
+<summary><strong>1. Rust Turner-2004 Parity vs. ViennaRNA 2.8.0 &amp; Full-Length Speed</strong></summary>
+
+Checked across `100` real `OpenVaccine` `107`-nt RNAs (`Kaggle_RYOS_trainset.csv`, `dangles=2`, [`results/vienna_parity_benchmark.json`](results/vienna_parity_benchmark.json)):
+
+| Temperature | `eval_structure` MAE (kcal/mol) | `dG_ens` MAE (kcal/mol) | `p_unpaired` MAE | `p_unpaired` Pearson $r$ | `BPP` Matrix Pearson $r$ | Max 7-State Sum Error | ViennaRNA 1T (100 seqs) | **ThermoRNA Rust 1T** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `24°C` | `0.11841` | `0.00963` | `0.000680` | `0.999733` | `0.999670` | `1.38e-14` | `1.6992 s` | **`1.2999 s`** |
+| `37°C` | `0.00300` | `0.00726` | `0.000752` | `0.999799` | `0.999729` | `1.38e-14` | `1.6531 s` | **`1.1660 s`** |
+| `50°C` | `0.10210` | `0.00527` | `0.000849` | `0.999853` | `0.999739` | `1.42e-14` | `1.5962 s` | **`1.1799 s`** |
+
+- **7-state probability sum error:** `≤ 1.42 × 10⁻¹⁴` across all `10,700` positions (exact inside-outside math, zero Monte Carlo sampling).
+- **4-thread multi-temperature batch speed (`24°C + 37°C + 50°C` together):** `0.8871 s` for `100 × 107`-nt RNAs (`112.72 seqs/s` = `338.2` exact partition functions per second).
+- **Full-length mRNA banded scaling (zero float64 overflow):**
+  - `1,098`-nt `PERSIST-seq` mRNA (`W = 200`): `813.15 ms`, `dG_ens = -356.96 kcal/mol`, `AUP = 0.4008`, `cons_err = 1.052e-13`.
+  - `4,440`-nt Human CFTR CDS (`UniProt P13569`, `W = 150`): `2,635.99 ms` (`2.64 s`), `dG_ens = -1,825.65 kcal/mol`, `AUP = 0.3803`, `cons_err = 1.767e-13`.
+
+![ThermoRNA Rust Parity and Speed](results/figures/fig4_turner2004_parity_and_melting.png)
+
+</details>
+
+<details>
+<summary><strong>2. Strict Zero-Leakage Splits &amp; Size-Matched Ablation Table</strong></summary>
+
+All 13 raw source files are SHA-256 hashed in [`data/splits/dataset_manifest.json`](data/splits/dataset_manifest.json). On `OpenVaccine-107`, we group any two strands into one cluster if they share `>= 0.50` identity, `>= 0.25` 6-mer overlap, or any 18-base stretch. That yields `268` clusters (`train = 1,112` in `89` clusters, `val = 239` in `90` clusters, `test = 238` in `89` clusters; max train-vs-test identity `0.4861`, max 6-mer Jaccard `0.1927`, `0` shared 18-mers). All `p`-values use two-sided paired 5,000-bootstrap tests (`p = 4.0e-4` when `0/5,000` samples cross zero; [`results/ood_benchmarks.json`](results/ood_benchmarks.json), [`results/capacity_matched_ablation.json`](results/capacity_matched_ablation.json)):
+
+| Model | Params | 107-Cluster MCRMSE (95% CI) | 107 $r$ | 107 $\rho$ | 130-LenOOD MCRMSE (95% CI) | Zero-20mer (`n=1,126`) | 130 $r$ | Paired $\Delta$ vs Ref (`p`, 107 / 130) |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `ViennaRNA-AUP` | — | `0.4310 [0.4199, 0.4429]` | `0.4585` | `0.5849` | `0.4951 [0.4857, 0.5051]` | `0.4930` | `0.5120` | `-0.1896 / -0.1274` (`4e-4 / 4e-4`) |
+| `DegScore-2.1 (Published)` | — | `0.4110 [0.4002, 0.4222]` | `0.5301` | `0.5734` | `0.4863 [0.4771, 0.4959]` | `0.4848` | `0.5092` | `-0.1695 / -0.1186` (`4e-4 / 4e-4`) |
+| `DegScore-Refit (MFE Ridge)` | `1.3k` | `0.3352 [0.3256, 0.3456]` | `0.7184` | `0.6510` | `0.4568 [0.4478, 0.4660]` | `0.4558` | `0.5935` | `-0.0937 / -0.0891` (`4e-4 / 4e-4`) |
+| **`ThermoRNA-Physics (Ridge)`** | `1.5k` | **`0.3099 [0.2999, 0.3210]`** | `0.7659` | `0.7337` | **`0.4298 [0.4209, 0.4389]`** | `0.4289` | `0.6578` | `-0.0684 / -0.0621` (`4e-4 / 4e-4`) |
+| **`ThermoRNA-Physics (HistGBDT)`** | trees | **`0.2671 [0.2569, 0.2784]`** | `0.8341` | `0.8208` | **`0.3939 [0.3849, 0.4032]`** | `0.3936` | `0.7292` | `-0.0256 / -0.0262` (`4e-4 / 4e-4`) |
+| `Seq-Only Neural (1.05M, d=144)` | `1.05M` | `0.3389 [0.3266, 0.3510]` | `0.7133` | `0.6110` | `0.4668 [0.4573, 0.4766]` | `0.4670` | `0.5627` | `-0.0945 / -0.0969` (`4e-4 / 4e-4`, vs 1.03M MT) |
+| `ThermoRNA-Hybrid (37°C, 1T-GCN)` | `1.03M` | `0.2425 [0.2325, 0.2541]` | `0.8647` | `0.8455` | `0.3696 [0.3612, 0.3781]` | `0.3701` | `0.7655` | `+0.0019 / +0.0003` (`0.070 / 0.528`, n.s.) |
+| `ThermoRNA-Hybrid (MT, 3T-GCN)` | `1.03M` | `0.2443 [0.2344, 0.2555]` | `0.8625` | `0.8454` | `0.3699 [0.3614, 0.3786]` | `0.3700` | `0.7633` | *1.03M Capacity-Matched Ref* |
+| `Seq-Only Neural (1.42M, d=168)` | `1.42M` | `0.3377 [0.3257, 0.3497]` | `0.7139` | `0.6098` | `0.4680 [0.4585, 0.4778]` | `0.4679` | `0.5575` | `-0.0962 / -0.1003` (`4e-4 / 4e-4`, vs 1.39M MT) |
+| `ThermoRNA-Hybrid (37°C-Only)` | `1.39M` | `0.2414 [0.2314, 0.2527]` | `0.8662` | `0.8493` | `0.3683 [0.3600, 0.3769]` | `0.3688` | `0.7682` | `+0.00006 / -0.00063` (`0.941 / 0.142`, n.s.) |
+| **`ThermoRNA-Hybrid (Multi-Temp)`** | `1.39M` | **`0.2415 [0.2316, 0.2526]`** | **`0.8662`** | **`0.8501`** | **`0.3677 [0.3593, 0.3762]`** | **`0.3681`** | **`0.7691`** | *1.39M Flagship Ref* |
+
+![OOD MCRMSE Comparison](results/figures/fig1_ood_mcrmse_comparison.png)
+
+</details>
+
+<details>
+<summary><strong>3. Full PERSIST-seq &amp; Stanford Ribonanza Zero-Shot Tables</strong></summary>
+
+Models trained strictly on `1,112` `OpenVaccine-107` RNAs and tested with zero retraining ([`results/cross_dataset_zero_shot.json`](results/cross_dataset_zero_shot.json)):
+
+#### PERSIST-seq Full-Length mRNA Amplicon Breakdown (`n = 193` RT-PCR, `504–1,588` nt; Leppek et al. 2022)
+
+| Model | Amplicon `k_deg/hr` Spearman (95% CI) | Amplicon `k_deg/hr` Pearson $r$ (95% CI) | Length-Norm `k_deg` Spearman | NLuc Eterna CDS (`n=69`) Spearman / Pearson |
+|---|---:|---:|---:|---:|
+| `ViennaRNA` (Published, Global) | `0.5753 [0.4450, 0.6911]` | `0.6599 [0.5224, 0.7716]` | `0.2386` | `0.5237 / 0.5131` |
+| `EternaFold` (Published, Global) | `0.5568 [0.4238, 0.6762]` | `0.6778 [0.5481, 0.7859]` | `0.2984` | `0.4853 / 0.4674` |
+| `DegScore 2.1` (Published) | `0.5620 [0.4328, 0.6752]` | `0.7198 [0.5997, 0.8168]` | `0.3497` | `0.5971 / 0.6179` |
+| `Kazuki2` (Kaggle #2, Published) | `0.5366 [0.4029, 0.6544]` | `0.7367 [0.6218, 0.8298]` | `0.4589` | `0.5661 / 0.6247` |
+| `Nullrecurrent` (Kaggle #1, Published) | `0.5289 [0.3933, 0.6494]` | `0.7596 [0.6684, 0.8295]` | `0.3910` | `0.5699 / 0.6024` |
+| `ThermoRNA-Rust 37C` (Training-Free, `W=200`) | `0.5040 [0.3613, 0.6312]` | `0.6681 [0.5325, 0.7714]` | `0.0946` | `0.4574 / 0.4525` |
+| **`ThermoRNA-Mechanistic` (Fixed A Priori, Zero-Training)** | `0.5656 [0.4348, 0.6816]` | `0.7283 [0.6160, 0.8108]` | `0.2316` | `0.5579 / 0.5573` |
+| **`ThermoRNA-Physics Ridge` (Zero-Shot)** | **`0.6046 [0.4802, 0.7093]`** | **`0.7739 [0.6932, 0.8375]`** | `0.3747` | `0.4912 / 0.5312` |
+| **`ThermoRNA-Hybrid` (`deg_Mg_pH10`, Zero-Shot)** | `0.5256 [0.3870, 0.6438]` | `0.7576 [0.6604, 0.8297]` | `0.4507` | **`0.6144 / 0.6508`** |
+| **`ThermoRNA-Hybrid` (`deg_Mg_50C`, Zero-Shot)** | **`0.5978 [0.4709, 0.7071]`** | **`0.7652 [0.6681, 0.8382]`** | `0.4131` | `0.6083 / 0.6016` *(2nd ρ / 5th r)* |
+
+- **Paired bootstrap uncertainty (`n = 193`):** Against `Nullrecurrent`, Pearson CIs overlap (`Ridge`: `Δr = +0.0143 [-0.0147, +0.0457], p = 0.329`; `Hybrid 50°C`: `Δr = +0.0056 [-0.0193, +0.0300], p = 0.635`), while Spearman rank gains are significant (`Ridge`: `Δρ = +0.0757 [+0.0035, +0.1522], p = 0.040`; `Hybrid 50°C`: `Δρ = +0.0689 [+0.0042, +0.1417], p = 0.036`). On `NLuc Eterna (n = 69)`, `Hybrid pH 10` ranks 1st (`ρ = 0.6144, r = 0.6508`, overlapping CIs vs `DegScore 2.1`/`Kazuki2`), while `Hybrid 50°C` ranks 2nd by Spearman (`0.6083`) and 5th by Pearson (`0.6016`).
+- **5'-AUG start gate validation (`n = 209`):** Looser (less negative) $\Delta G_{5'}$ tracks higher wet-lab polysome `ribosome_load` (`Spearman = +0.1592 [+0.0244, +0.2939]`; `+0.1839` on `n = 77` synonymous CDS variants).
+
+#### Stanford Ribonanza `2A3_MaP` & `DMS_MaP` (`n = 1,000` Paired Unseen RNAs, `115–206` nt)
+
+| Model | `2A3_MaP` Mean Spearman (95% CI) | `2A3_MaP` Median | `DMS_MaP` (A/C) Mean Spearman (95% CI) | `DMS_MaP` Median |
+|---|---:|---:|---:|---:|
+| `ViennaRNA-37C p_unp` | `0.4099 [0.3999, 0.4197]` | `0.4359` | `0.5905 [0.5792, 0.6020]` | `0.6346` |
+| **`ThermoRNA-Rust 37C p_unp` (Training-Free)** | `0.4099 [0.4001, 0.4198]` | `0.4370` | **`0.5907 [0.5794, 0.6022]`** | **`0.6362`** |
+| `ThermoRNA-Rust 24C p_unp` (Training-Free) | `0.3973 [0.3871, 0.4075]` | `0.4276` | `0.5794 [0.5676, 0.5913]` | `0.6251` |
+| `ThermoRNA-Physics Ridge` (Zero-Shot) | `0.4085 [0.4005, 0.4167]` | `0.4203` | `0.4505 [0.4394, 0.4621]` | `0.4746` |
+| **`ThermoRNA-Hybrid` (Zero-Shot)** | **`0.4376 [0.4292, 0.4458]`** | **`0.4492`** | `0.4797 [0.4682, 0.4913]` | `0.5083` |
+
+![Cross-Dataset Zero-Shot Generalization](results/figures/fig2_cross_dataset_zero_shot.png)
+
+</details>
+
+<details>
+<summary><strong>4. Full Non-Pathogen Codon Design Comparison Table (5 Proteins, 51 Designs)</strong></summary>
+
+All stability fold ratios below are **modeled computational estimates** (`100%` identical amino acids, independently checked with `ViennaRNA 2.8.0` & `DegScore 2.1`; [`results/pareto_therapeutic_designs.json`](results/pareto_therapeutic_designs.json), [`results/pareto_therapeutic_summary.csv`](results/pareto_therapeutic_summary.csv)):
+
+| Protein (Length, Rust Time) | Design Strategy | Modeled `t1/2 (37°C)` | Modeled `t1/2 (50°C)` | Indep. `DegScore 2.1` | `AUP 37°C / 50°C` | Human `CAI` | `5'-AUG dG` (kcal/mol) | `U% / UpA` | Homopolymer | Pareto |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **hEPO** (`579 nt`, `18.9 s`) | `CAI-Optimal` | `1.00×` | `1.00×` | `1.00×` | `0.354 / 0.372` | `1.000` | `-13.49` | `12.9% / 4` | `9` | no |
+| | `CAI-Optimal (Homopolymer <= 4, 5'-Open)` | `0.99×` | `1.00×` | `1.01×` | `0.356 / 0.376` | `0.983` | `-6.53` | `14.5% / 4` | `4` | YES |
+| | `MFE-Only-Refined` | `1.29×` | `1.28×` | `1.07×` | `0.259 / 0.274` | `0.761` | `-17.29` | `18.8% / 15` | `5` | no |
+| | **`ThermoRNA-Pareto-ColdChain`** | **`1.39×`** | **`1.38×`** | **`1.10×`** | **`0.251 / 0.265`** | `0.804` | **`-6.53`** | `18.1% / 10` | **`4`** | **YES** |
+| | **`ThermoRNA-Pareto-HighCAI`** | `1.25×` | `1.25×` | `1.02×` | `0.282 / 0.297` | **`0.898`** | **`-7.93`** | `17.6% / 9` | **`4`** | **YES** |
+| **eGFP** (`852 nt`, `13.9 s`) | `ModernaRef-CDS (PERSIST-seq)` | `0.81×` | `0.78×` | `0.86×` | `0.457 / 0.501` | `0.736` | `-6.00` | `24.3% / 55` | `4` | no |
+| | `CAI-Optimal` | `1.00×` | `1.00×` | `1.00×` | `0.427 / 0.450` | `1.000` | `-17.39` | `12.4% / 11` | `7` | no |
+| | `MFE-Only-Refined` | `1.24×` | `1.24×` | `1.06×` | `0.322 / 0.337` | `0.807` | `-17.97` | `20.3% / 35` | `4` | no |
+| | **`ThermoRNA-Pareto-UltraStable`** | **`1.30×`** | **`1.28×`** | **`1.07×`** | **`0.322 / 0.341`** | `0.827` | **`-6.80`** | `18.7% / 28` | **`4`** | **YES** |
+| | **`ThermoRNA-Pareto-HighCAI`** | `1.16×` | `1.16×` | `1.05×` | `0.359 / 0.377` | **`0.915`** | **`-5.52`** | `16.7% / 22` | **`4`** | **YES** |
+| **Human Factor IX (`hFIX`)** (`1,383 nt`, `23.6 s`) | `CAI-Optimal` | `1.00×` | `1.00×` | `1.00×` | `0.400 / 0.420` | `1.000` | `-11.06` | `13.4% / 16` | `5` | no |
+| | `MFE-Only-Refined` | `1.18×` | `1.13×` | `1.02×` | `0.312 / 0.343` | `0.793` | `-9.71` | `21.0% / 55` | `6` | no |
+| | **`ThermoRNA-Pareto-UltraStable`** | **`1.20×`** | **`1.16×`** | **`1.01×`** | **`0.318 / 0.342`** | `0.814` | **`-5.11`** | `20.4% / 52` | **`4`** | **YES** |
+| | **`ThermoRNA-Pareto-Balanced`** | `1.08×` | `1.06×` | `1.00×` | `0.359 / 0.384` | **`0.894`** | **`-5.11`** | `17.7% / 33` | **`4`** | **YES** |
+| **Firefly Luciferase** (`1,650 nt`, `21.8 s`) | `CAI-Optimal` | `1.00×` | `1.00×` | `1.00×` | `0.395 / 0.421` | `1.000` | `-9.14` | `14.1% / 19` | `6` | no |
+| | `MFE-Only-Refined` | `1.22×` | `1.19×` | `1.05×` | `0.291 / 0.317` | `0.762` | `-9.32` | `22.4% / 55` | `6` | no |
+| | **`ThermoRNA-Pareto-ColdChain`** | **`1.18×`** | **`1.17×`** | **`1.05×`** | **`0.312 / 0.334`** | `0.842` | **`-2.53`** | `20.0% / 33` | **`4`** | **YES** |
+| | **`ThermoRNA-Pareto-Balanced`** | `1.12×` | `1.12×` | **`1.05×`** | `0.331 / 0.352` | **`0.886`** | **`-4.93`** | `18.7% / 31` | **`4`** | **YES** |
+| **Human CFTR** (`4,440 nt`, `91.5 s`) | `CAI-Optimal` | `1.00×` | `1.00×` | `1.00×` | `0.380 / 0.402` | `1.000` | `-12.47` | `15.3% / 40` | `6` | no |
+| | `MFE-Only-Refined` | `1.16×` | `1.12×` | `1.02×` | `0.294 / 0.319` | `0.757` | `-14.45` | `23.7% / 182` | `6` | no |
+| | **`ThermoRNA-Pareto-ColdChain`** | **`1.12×`** | **`1.11×`** | **`1.02×`** | **`0.310 / 0.331`** | `0.827` | **`-3.23`** | `22.1% / 127` | **`4`** | **YES** |
+| | **`ThermoRNA-Pareto-Balanced`** | `1.10×` | `1.09×` | **`1.02×`** | `0.325 / 0.348` | **`0.878`** | **`-3.79`** | `20.6% / 104` | **`4`** | **YES** |
+
+![Therapeutic Pareto Frontiers](results/figures/fig3_therapeutic_pareto_frontiers.png)
+
+</details>
+
+---
+
+## Repository Layout & Sister Projects
+
+- **Code & data:** [`rust/`](rust/) (safe Rust folding engine & codon designer), [`src/thermorna/`](src/thermorna/) (data splits, features, neural models, metrics), [`scripts/`](scripts/) (benchmark scripts), [`web/`](web/) (interactive app at **[thermorna.com](https://thermorna.com)**), and [`verify_thermorna.py`](verify_thermorna.py).
+- **Preprint (Zenodo Concept DOI):** [DOI: 10.5281/zenodo.24733469](https://doi.org/10.5281/zenodo.24733469)
 
 ### Sister Projects
-- **[ThermoIDP](https://github.com/ChimdinduDenalexOrakwue/thermoidp)** ([thermoidp.com](https://thermoidp.com) · [DOI: 10.5281/zenodo.24708775](https://doi.org/10.5281/zenodo.24708775)) — First-principles disordered-protein clumping & AlphaFold-gated protein AI fusion.
-- **[ThermoAb](https://github.com/ChimdinduDenalexOrakwue/thermoab)** ([thermoab.dev](https://thermoab.dev) · [DOI: 10.5281/zenodo.24727881](https://doi.org/10.5281/zenodo.24727881)) — Signed 3D axial electrostatics & physics-guided antibody developability.
-- **[OpenADMET-PhysNet](https://github.com/ChimdinduDenalexOrakwue/openadmet-physics)** ([DOI: 10.5281/zenodo.24733474](https://doi.org/10.5281/zenodo.24733474)) — Physics-grounded small-molecule drug safety and metabolism on tautomer-deduplicated benchmarks.
+- **[ThermoIDP](https://github.com/ChimdinduDenalexOrakwue/thermoidp)** ([thermoidp.com](https://thermoidp.com) · [DOI: 10.5281/zenodo.24708774](https://doi.org/10.5281/zenodo.24708774)) — Disordered-protein clumping and AlphaFold-gated protein AI fusion.
+- **[ThermoAb](https://github.com/ChimdinduDenalexOrakwue/thermoab)** ([thermoab.dev](https://thermoab.dev) · [DOI: 10.5281/zenodo.24727880](https://doi.org/10.5281/zenodo.24727880)) — 3D charge balance and physics-guided antibody developability.
+- **[OpenADMET-PhysNet](https://github.com/ChimdinduDenalexOrakwue/openadmet-physics)** ([DOI: 10.5281/zenodo.24733473](https://doi.org/10.5281/zenodo.24733473)) — Physics-grounded small-molecule drug safety and metabolism benchmarks.
 
 ---
 
 ## Citation & License
 
-If you use ThermoRNA, its pure-Rust Turner-2004 partition-function engine, or Pareto-optimal therapeutic mRNA designs, please cite:
+If you use ThermoRNA in your research, please cite:
 
-> Chimdindu Denalex Orakwue (2026). *Exact Multi-Temperature RNA Partition-Function Biophysics, Loop-Hydrolysis Modeling, and Pareto-Optimal Therapeutic mRNA Codon Design*. Zenodo. https://doi.org/10.5281/zenodo.24733470
+> Chimdindu Denalex Orakwue (2026). *Exact Multi-Temperature RNA Partition-Function Biophysics, Loop-Hydrolysis Modeling, and Pareto-Optimal Therapeutic mRNA Codon Design*. Zenodo. https://doi.org/10.5281/zenodo.24733469
 
 ```bibtex
-@misc{orakwue_2026_24733470,
+@misc{orakwue_2026_24733469,
   author       = {Orakwue, Chimdindu Denalex},
   title        = {Exact Multi-Temperature RNA Partition-Function Biophysics,
                   Loop-Hydrolysis Modeling, and Pareto-Optimal Therapeutic
@@ -152,8 +278,8 @@ If you use ThermoRNA, its pure-Rust Turner-2004 partition-function engine, or Pa
   month        = dec,
   year         = 2026,
   publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.24733470},
-  url          = {https://doi.org/10.5281/zenodo.24733470}
+  doi          = {10.5281/zenodo.24733469},
+  url          = {https://doi.org/10.5281/zenodo.24733469}
 }
 ```
 
