@@ -87,9 +87,14 @@ export function CodonDesignerPanel({
   ];
 
   const handleCopySequence = () => {
-    navigator.clipboard?.writeText(selectedSequence).catch(() => {});
-    setCopiedSeq(true);
-    window.setTimeout(() => setCopiedSeq(false), 1600);
+    if (!navigator.clipboard?.writeText) return;
+    navigator.clipboard
+      .writeText(selectedSequence)
+      .then(() => {
+        setCopiedSeq(true);
+        window.setTimeout(() => setCopiedSeq(false), 1600);
+      })
+      .catch(() => {});
   };
 
   const handleDownloadFasta = () => {

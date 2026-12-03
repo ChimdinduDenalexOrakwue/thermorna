@@ -162,7 +162,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
               <InfoTooltip
                 ariaLabel="About modeled codon designs"
                 align="left"
-                content="Computer estimates using Turner-2004 folding physics across four non-pathogen proteins (a fifth, Human Factor IX, is in the paper and Technical details drawer). Every design keeps the exact protein, limits repeats to 4 letters, and keeps the 5' start open. Lab tests are still needed."
+                content="Computer estimates using Turner-2004 folding physics across four non-pathogen proteins (a fifth, Human Factor IX, is in the paper and Technical details drawer). Every ThermoRNA Pareto design keeps the exact protein, stays at ≤4 repeated letters, and keeps the 5' start open. Lab tests are still needed."
               />
             </div>
             <p className="section-intro">

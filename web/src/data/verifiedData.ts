@@ -12537,7 +12537,7 @@ export const TECHNICAL_DETAILS: GlossaryItem[] = [
   {
     term: 'Five non-pathogen proteins (51 designs)',
     definition:
-      'We design only benign human and reporter proteins: hEPO (579 nt), eGFP (852 nt), Human Factor IX (hFIX, 1,383 nt, 1.16× modeled 50°C gain), Firefly Luciferase (1,650 nt), and Human CFTR (4,440 nt). All 51 designs keep 100% identical amino acids and stay at 4 or fewer repeats in a row.',
+      'We design only benign human and reporter proteins: hEPO (579 nt), eGFP (852 nt), Human Factor IX (hFIX, 1,383 nt, 1.16× modeled 50°C gain), Firefly Luciferase (1,650 nt), and Human CFTR (4,440 nt). All 51 comparison designs keep 100% identical amino acids. All 25 ThermoRNA Pareto designs meet the strict ≤4-letter repeat limit, while 18 of the 51 total comparison designs (from unconstrained baselines) exceed it.',
   },
   {
     term: 'Study limits (not lab shelf-life proof)',

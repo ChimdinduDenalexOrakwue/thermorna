@@ -397,11 +397,13 @@ section[id] {
 }
 
 .info-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  position: fixed;
+  top: 0;
+  left: 0;
   width: max-content;
-  max-width: min(296px, calc(100vw - 24px));
+  max-width: min(296px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
   background: var(--color-ink-primary);
   border: 1px solid var(--color-border-console);
   border-radius: var(--radius-md);
@@ -411,22 +413,12 @@ section[id] {
   font-size: 12px;
   line-height: 18px;
   color: var(--color-bg-canvas);
-  z-index: 60;
+  z-index: 9999;
   text-transform: none;
   letter-spacing: 0;
   white-space: normal;
   text-align: left;
-}
-
-.info-popover.left {
-  right: auto;
-  left: 0;
-}
-
-.info-popover.center {
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
+  box-shadow: 0 8px 24px rgba(20, 24, 31, 0.22);
 }
 
 .info-popover-title {

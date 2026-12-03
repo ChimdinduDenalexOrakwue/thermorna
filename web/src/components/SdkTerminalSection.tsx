@@ -92,9 +92,14 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
   };
 
   const copyText = (text: string, id: string) => {
-    navigator.clipboard?.writeText(text).catch(() => {});
-    setCopiedId(id);
-    window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1500);
+    if (!navigator.clipboard?.writeText) return;
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        setCopiedId(id);
+        window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1500);
+      })
+      .catch(() => {});
   };
 
   return (
