@@ -4,21 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ThermoRNA — mRNA Stability &amp; Codon Design</title>
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none'%3E%3Crect width='44' height='44' rx='4' fill='%2314181F'/%3E%3Cpath d='M5 10.5V5H10.5M33.5 5H39V10.5M39 33.5V39H33.5M10.5 39H5V33.5' stroke='%235E6878' stroke-width='1.15' stroke-linecap='square'/%3E%3Cpath d='M9.5 31.5H15.5V16.2C15.5 9.6 28.5 9.6 28.5 16.2V31.5H34.5' stroke='%23F4F2EC' stroke-width='2.15' stroke-linecap='square'/%3E%3Cline x1='9.5' y1='31.5' x2='14.5' y2='31.5' stroke='%236B9BFF' stroke-width='2.3' stroke-linecap='square'/%3E%3Cpolygon points='9.2,29.3 7.2,31.5 9.2,33.7 11.2,31.5' fill='%236B9BFF'/%3E%3Cpath d='M16.5 17.8H27.5M16.5 21.8H27.5M16.5 29.8H27.5' stroke='%234EC39F' stroke-width='1.85' stroke-linecap='square'/%3E%3Cpath d='M16.5 25.8H27.5' stroke='%23F4F2EC' stroke-width='1.7' stroke-linecap='square'/%3E%3Cpolygon points='22,8.7 24,10.7 22,12.7 20,10.7' fill='%23E87158'/%3E%3C/svg%3E"
-    />
     <meta
       name="description"
       content="Open-source tool that maps mRNA folding at 24°C, 37°C, and 50°C to spot fragile loops and swap matching codons without changing the protein."
     />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <link rel="canonical" href="https://thermorna.com/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ThermoRNA" />
     <meta property="og:url" content="https://thermorna.com/" />
     <meta property="og:title" content="ThermoRNA — mRNA Stability &amp; Codon Design" />
     <meta
       property="og:description"
-      content="Map mRNA folding across 24°C, 37°C, and 50°C to find fragile loops and explore codon designs that protect the strand while keeping the start signal open."
+      content="Map mRNA folding across 24°C, 37°C, and 50°C to find fragile loops and explore codon designs that shield weak loops while keeping the start signal open."
+    />
+    <meta property="og:image" content="https://thermorna.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="ThermoRNA open-source mRNA folding and codon design workbench across 24°C, 37°C, and 50°C."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="ThermoRNA — mRNA Stability &amp; Codon Design" />
@@ -26,15 +34,121 @@
       name="twitter:description"
       content="Open-source Rust and Python tool for multi-temperature mRNA folding, loop breakdown prediction, and modeled codon design."
     />
+    <meta name="twitter:image" content="https://thermorna.com/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="ThermoRNA open-source mRNA stability and codon design preview."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none'%3E%3Crect width='44' height='44' rx='4' fill='%2314181F'/%3E%3Cpath d='M5 10.5V5H10.5M33.5 5H39V10.5M39 33.5V39H33.5M10.5 39H5V33.5' stroke='%235E6878' stroke-width='1.15' stroke-linecap='square'/%3E%3Cpath d='M9.5 31.5H15.5V16.2C15.5 9.6 28.5 9.6 28.5 16.2V31.5H34.5' stroke='%23F4F2EC' stroke-width='2.15' stroke-linecap='square'/%3E%3Cline x1='9.5' y1='31.5' x2='14.5' y2='31.5' stroke='%236B9BFF' stroke-width='2.3' stroke-linecap='square'/%3E%3Cpolygon points='9.2,29.3 7.2,31.5 9.2,33.7 11.2,31.5' fill='%236B9BFF'/%3E%3Cpath d='M16.5 17.8H27.5M16.5 21.8H27.5M16.5 29.8H27.5' stroke='%234EC39F' stroke-width='1.85' stroke-linecap='square'/%3E%3Cpath d='M16.5 25.8H27.5' stroke='%23F4F2EC' stroke-width='1.7' stroke-linecap='square'/%3E%3Cpolygon points='22,8.7 24,10.7 22,12.7 20,10.7' fill='%23E87158'/%3E%3C/svg%3E"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
       rel="stylesheet"
     />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://thermorna.com/#website",
+            "name": "ThermoRNA",
+            "url": "https://thermorna.com/",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://thermorna.com/#app",
+            "name": "ThermoRNA",
+            "url": "https://thermorna.com/",
+            "applicationCategory": "ScientificApplication",
+            "operatingSystem": "Web, Linux, macOS, Windows",
+            "description": "Open-source pure-Rust and Python tool for multi-temperature Turner-2004 mRNA folding at 24°C, 37°C, and 50°C, loop breakdown prediction, and modeled codon design.",
+            "image": "https://thermorna.com/og-image.png",
+            "license": "https://opensource.org/licenses/MIT",
+            "codeRepository": "https://github.com/ChimdinduDenalexOrakwue/thermorna",
+            "downloadUrl": "https://pypi.org/project/thermorna/",
+            "isAccessibleForFree": true,
+            "author": {
+              "@type": "Person",
+              "name": "Chimdindu Denalex Orakwue",
+              "alternateName": "Denalex Orakwue",
+              "sameAs": [
+                "https://orcid.org/0009-0003-9851-042X",
+                "https://github.com/ChimdinduDenalexOrakwue",
+                "https://x.com/denalexorakwue"
+              ]
+            },
+            "citation": {
+              "@id": "https://thermorna.com/#paper"
+            },
+            "isPartOf": {
+              "@type": "WebSite",
+              "name": "Denalex Orakwue Research Index",
+              "url": "https://research-index-4t5.pages.dev/"
+            }
+          },
+          {
+            "@type": "ScholarlyArticle",
+            "@id": "https://thermorna.com/#paper",
+            "name": "ThermoRNA: Multi-Temperature RNA Partition-Function Physics for mRNA Stability and Codon Design",
+            "url": "https://doi.org/10.5281/zenodo.24733469",
+            "sameAs": "https://doi.org/10.5281/zenodo.24733469",
+            "identifier": "https://doi.org/10.5281/zenodo.24733469",
+            "license": "https://creativecommons.org/licenses/by/4.0/",
+            "author": {
+              "@type": "Person",
+              "name": "Chimdindu Denalex Orakwue",
+              "sameAs": "https://orcid.org/0009-0003-9851-042X"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main>
+        <h1>Protect fragile mRNA loops without changing the protein</h1>
+        <p>
+          An mRNA strand breaks fastest where its letters hang loose in open loops. If you fold the
+          whole strand too tight, cells struggle to read the start signal. ThermoRNA maps mRNA
+          folding at 24°C, 37°C, and 50°C, then swaps matching codons to shield weak loops while
+          keeping the protein identical.
+        </p>
+        <ul>
+          <li>
+            <strong>Pure-Rust folding engine:</strong> Matches ViennaRNA 2.8.0 (r = 0.9998 at 37°C).
+            All 7 loop-shape chances sum to 1 within 1.42 × 10⁻¹⁴.
+          </li>
+          <li>
+            <strong>Lab tests:</strong> Cuts OpenVaccine-107 unseen error by 44% (0.2415 MCRMSE
+            across 238 RNAs in 89 clusters). Zero-shot PERSIST-seq transfer leads at r = 0.7739 on
+            193 full-length mRNAs.
+          </li>
+          <li>
+            <strong>Modeled codon designs:</strong> Tested on five benign proteins (hEPO, eGFP,
+            hFIX, Firefly Luciferase, Human CFTR). Modeled 50°C gains are 1.11×–1.38× (1.64× eGFP
+            vs. ModernaRef). Under ViennaRNA 2.8.0 37°C MFE + DegScore 2.1, modeled half-life gains
+            are 1.01×–1.10× across five proteins (1.24× eGFP vs. ModernaRef). These are computer
+            estimates; lab tests are still needed.
+          </li>
+        </ul>
+        <nav aria-label="ThermoRNA links">
+          <a href="https://research-index-4t5.pages.dev/">Research Hub</a> ·
+          <a href="https://doi.org/10.5281/zenodo.24733469">Preprint (Zenodo Concept DOI)</a> ·
+          <a href="https://github.com/ChimdinduDenalexOrakwue/thermorna">GitHub</a> ·
+          <a href="https://pypi.org/project/thermorna/">PyPI Package</a> ·
+          <a href="https://thermoidp.com/">ThermoIDP</a> ·
+          <a href="https://thermoab.dev/">ThermoAb</a>
+        </nav>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
