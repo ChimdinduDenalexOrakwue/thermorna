@@ -423,35 +423,32 @@ export function FoldingProtectionPlate({
       <div className="plate-header">
         <div className="plate-heading-stack">
           <div className="plate-title-with-tip">
-            <h3 className="plate-title">Folding &amp; loop map — {targetLabel}</h3>
+            <h3 className="plate-title">Folding map · {targetLabel}</h3>
             <InfoTooltip
               ariaLabel="About folding and loop map"
               align="left"
               content={tooltipCopy}
             />
           </div>
-          <p className="plate-subtitle">
-            Green stems lock letters in pairs. Red bars flag loose loops that break faster; hover or tap a bar to inspect it.
-          </p>
         </div>
 
         <div className="plate-legend" aria-label="Map legend">
           <span className="legend-item">
             <span className="legend-sq" style={{ background: '#2457C5' }} />
-            <span>Open 5&apos; start</span>
+            <span>5&apos; start</span>
           </span>
           <span className="legend-item">
             <span className="legend-sq" style={{ background: '#16735B' }} />
-            <span>Paired stem</span>
+            <span>Stem</span>
           </span>
           <span className="legend-item">
             <span className="legend-sq" style={{ background: '#C84B31' }} />
-            <span>Loose loop</span>
+            <span>Loop</span>
           </span>
           {caiSmooth && (
             <span className="legend-item">
               <span className="legend-dashed" />
-              <span>Standard mRNA</span>
+              <span>CAI baseline</span>
             </span>
           )}
         </div>

@@ -12542,6 +12542,6 @@ export const TECHNICAL_DETAILS: GlossaryItem[] = [
   {
     term: 'Study limits (not lab shelf-life proof)',
     definition:
-      'Every stability fold ratio here is a computer physics estimate, not proven freezer-free shelf life. The folding math uses standard unmodified RNA letters (A, C, G, U), not N¹-methylpseudouridine (m¹Ψ) or lipid shells, and banded span W = 150–200 skips rare very long-range pairs.',
+      'Every stability fold ratio here is a computer physics estimate, not proven freezer-free shelf life. Under a single external pipeline (ViennaRNA 2.8.0 37°C MFE + DegScore 2.1), modeled half-life gains are 1.01×–1.10× across the five proteins (1.24× eGFP vs. ModernaRef). Folding math uses unmodified RNA bases (A, C, G, U), not N¹-methylpseudouridine (m¹Ψ) or lipid nanoparticles, and banded span W = 150–200 skips rare long-range pairs.',
   },
 ];

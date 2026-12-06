@@ -38,7 +38,7 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
       {/* 1. Loose loops */}
       <div className="scorecard-card">
         <div className="scorecard-label-row">
-          <span className="scorecard-label">Loose loops (37°C)</span>
+          <span className="scorecard-label">Unpaired (37°C)</span>
           <InfoTooltip
             ariaLabel="About loose loops at 37 degrees"
             align="left"
@@ -89,7 +89,7 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
             <span className={`scorecard-val mono ${shelfLife50x >= 1.1 ? 'tone-pine' : 'tone-ink'}`}>
               {shelfLife50x.toFixed(2)}×
             </span>
-            <span className="scorecard-delta">modeled est.</span>
+            <span className="scorecard-delta">modeled</span>
           </div>
           <div className="scorecard-track" aria-hidden="true">
             <div
@@ -103,7 +103,7 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
       {/* 3. 5' start gate */}
       <div className="scorecard-card">
         <div className="scorecard-label-row">
-          <span className="scorecard-label">5&apos; start gate</span>
+          <span className="scorecard-label">5&apos; start</span>
           <InfoTooltip
             ariaLabel="About 5-prime start gate"
             align="right"
@@ -133,7 +133,7 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
       {/* 4. Letter repeats */}
       <div className="scorecard-card">
         <div className="scorecard-label-row">
-          <span className="scorecard-label">Letter repeats</span>
+          <span className="scorecard-label">Repeats</span>
           <InfoTooltip
             ariaLabel="About letter repeats check"
             align="right"

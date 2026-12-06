@@ -300,13 +300,9 @@ export default function App() {
           <div className="container">
             <div className="hero-grid">
               <div className="hero-left">
-                <p className="hero-kicker">Open-source mRNA stability &amp; codon tool</p>
                 <h1 className="hero-title">Protect fragile mRNA loops without changing the protein</h1>
                 <p className="hero-body">
-                  An mRNA strand breaks fastest where its letters hang loose in open loops. If you
-                  fold the whole strand too tight, cells struggle to read the start signal.
-                  ThermoRNA maps how mRNA folds at 24°C, 37°C, and 50°C. It then swaps matching
-                  three-letter codons to shield weak loops while keeping the protein identical.
+                  Maps mRNA folding across 24°C, 37°C, and 50°C and optimizes synonymous codons.
                 </p>
 
                 <div className="hero-actions desktop-only-flex">
@@ -318,7 +314,7 @@ export default function App() {
                       setActiveNav('try');
                     }}
                   >
-                    Score an mRNA ↓
+                    Score mRNA ↓
                   </a>
                   <a
                     href="#try-it"
@@ -329,7 +325,7 @@ export default function App() {
                       setActiveNav('try');
                     }}
                   >
-                    Design stable codons →
+                    Design codons →
                   </a>
                   <a
                     href={PAPER_URL}
@@ -337,7 +333,7 @@ export default function App() {
                     rel="noreferrer"
                     className="hero-text-link"
                   >
-                    Read the paper ↗
+                    Paper ↗
                   </a>
                 </div>
               </div>
@@ -347,7 +343,7 @@ export default function App() {
                   <HeroDiagramDesktop />
                   <div className="hero-why-row">
                     <InfoTooltip
-                      triggerText="Why does mRNA stability matter?"
+                      triggerText="Mechanism"
                       ariaLabel="Why does mRNA stability matter?"
                       align="right"
                       content="Loose single-stranded RNA loops snap easily in water. Swapping matching codons lets the strand pair into sturdy stems while keeping the 5'-AUG start open for cells to read. All codon designs here are computer estimates that still need lab tests."
@@ -369,16 +365,13 @@ export default function App() {
             <div className="workbench-top-row">
               <div className="section-heading-stack">
                 <div className="heading-with-tip">
-                  <h2 className="section-title">Try an mRNA sequence</h2>
+                  <h2 className="section-title">mRNA workbench</h2>
                   <InfoTooltip
                     ariaLabel="About the mRNA sequence workbench"
                     align="left"
                     content="Uses exact Turner-2004 RNA folding math at 24°C, 37°C, and 50°C. Presets show four non-pathogen proteins, and pasted sequences fold live in your browser."
                   />
                 </div>
-                <p className="section-intro">
-                  Pick a real non-pathogen protein below, or paste your own RNA letters (A, C, G, U).
-                </p>
               </div>
 
               <div className="mode-switch desktop-mode-switch" role="tablist" aria-label="Workbench mode">
@@ -389,7 +382,7 @@ export default function App() {
                   className={`mode-tab${workbenchMode === 'score' ? ' active' : ''}`}
                   onClick={() => setWorkbenchMode('score')}
                 >
-                  Score mRNA stability
+                  Score
                 </button>
                 <button
                   type="button"
@@ -401,7 +394,7 @@ export default function App() {
                     setIsCustomMode(false);
                   }}
                 >
-                  Design stable codons
+                  Design
                 </button>
               </div>
             </div>
@@ -434,7 +427,7 @@ export default function App() {
                 className={`mode-tab${workbenchMode === 'score' ? ' active' : ''}`}
                 onClick={() => setWorkbenchMode('score')}
               >
-                Score mRNA stability
+                Score
               </button>
               <button
                 type="button"
@@ -446,7 +439,7 @@ export default function App() {
                   setIsCustomMode(false);
                 }}
               >
-                Design stable codons
+                Design
               </button>
             </div>
 
@@ -468,7 +461,7 @@ export default function App() {
                       className={`secondary-btn${isCustomMode ? ' active' : ''}`}
                       onClick={handleTogglePaste}
                     >
-                      {isCustomMode ? 'Use preset' : 'Paste RNA'}
+                      {isCustomMode ? 'Preset' : 'Paste'}
                     </button>
                     <button
                       type="button"
@@ -477,11 +470,11 @@ export default function App() {
                     >
                       <span className="desktop-only-inline">
                         {showUnfoldingScan
-                          ? 'Hide strand map'
-                          : `Scan all ${activeLengthNt.toLocaleString()} bases →`}
+                          ? 'Hide map'
+                          : `Scan ${activeLengthNt.toLocaleString()} nt →`}
                       </span>
                       <span className="mobile-only-inline">
-                        {showUnfoldingScan ? 'Hide scan' : 'Scan all →'}
+                        {showUnfoldingScan ? 'Hide' : 'Scan →'}
                       </span>
                     </button>
                   </div>

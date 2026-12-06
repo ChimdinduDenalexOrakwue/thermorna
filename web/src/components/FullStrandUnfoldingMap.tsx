@@ -247,16 +247,13 @@ export function FullStrandUnfoldingMap({
       <div className="plate-header">
         <div className="plate-heading-stack">
           <div className="plate-title-with-tip">
-            <h3 className="plate-title">Base-by-base heat map — {targetLabel}</h3>
+            <h3 className="plate-title">Thermal unfolding map · {targetLabel}</h3>
             <InfoTooltip
               ariaLabel="About base-by-base heat map"
               align="left"
               content="Exact Turner-2004 folding at 24°C (room temp), 37°C (body temp), and 50°C (heat stress). The bottom track splits every base into its 7 exact loop or stem probabilities summing to 100%."
             />
           </div>
-          <p className="plate-subtitle">
-            Top lines track how loose each base gets as temperature rises. Bottom bars show its fold shape. Click any spot to inspect it.
-          </p>
         </div>
 
         <div className="unfolding-header-right">

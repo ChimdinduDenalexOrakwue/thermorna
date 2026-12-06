@@ -22,7 +22,7 @@ export function GlossaryAndFooter() {
             >
               <span className="drawer-title-wrap">
                 <BookIcon />
-                <span className="drawer-title">Words you&apos;ll see</span>
+                <span className="drawer-title">Glossary</span>
               </span>
               <span className="drawer-icon">{glossaryOpen ? '−' : '+'}</span>
             </button>
@@ -50,7 +50,7 @@ export function GlossaryAndFooter() {
             >
               <span className="drawer-title-wrap">
                 <DocIcon color="#646E7D" />
-                <span className="drawer-title">Technical details &amp; study limits</span>
+                <span className="drawer-title">Methods &amp; limits</span>
               </span>
               <span className="drawer-icon">{techOpen ? '−' : '+'}</span>
             </button>
@@ -82,7 +82,7 @@ export function GlossaryAndFooter() {
               className="footer-icon-link"
             >
               <DocIcon />
-              <span>Paper (Zenodo)</span>
+              <span>Paper</span>
             </a>
             <span className="footer-vrule" aria-hidden="true" />
             <a

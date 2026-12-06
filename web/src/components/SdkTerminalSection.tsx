@@ -110,16 +110,13 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
           <div>
             <div className="section-heading-stack" style={{ marginBottom: 18 }}>
               <div className="heading-with-tip">
-                <h2 className="section-title">Use in Python or Rust</h2>
+                <h2 className="section-title">Python / Rust</h2>
                 <InfoTooltip
                   ariaLabel="About Python and Rust SDK"
                   align="left"
-                  content="Safe Rust folding core (thermorna_rs, zero unsafe code) with fast Python bindings (PyO3) and a standalone command-line tool."
+                  content="Safe Rust folding core (thermorna_rs, zero unsafe code) with Python bindings (PyO3) and a CLI."
                 />
               </div>
-              <p className="section-intro">
-                Run the exact same folding math and codon designer from your own code or terminal.
-              </p>
             </div>
 
             <div className="terminal-box">
@@ -194,7 +191,7 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
                   className={`console-tab${activeTab === 'rust' ? ' active' : ''}`}
                   onClick={() => setActiveTab('rust')}
                 >
-                  Rust crate
+                  Rust
                 </button>
                 <button
                   type="button"
@@ -203,7 +200,7 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
                   className={`console-tab${activeTab === 'cli' ? ' active' : ''}`}
                   onClick={() => setActiveTab('cli')}
                 >
-                  Command line
+                  CLI
                 </button>
               </div>
 

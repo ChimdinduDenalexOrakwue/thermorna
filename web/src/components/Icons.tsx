@@ -160,7 +160,7 @@ export function HeroDiagramDesktop() {
         letterSpacing="0.06em"
         fontFamily="IBM Plex Mono, monospace"
       >
-        01 · LOOSE LOOP
+        01 · UNPAIRED LOOP
       </text>
 
       {/* Thermal vibration ghost arc showing loop fraying */}
@@ -225,36 +225,13 @@ export function HeroDiagramDesktop() {
 
       <text
         x="148"
-        y="55"
+        y="58"
         fill="#A63923"
         fontSize="10"
         fontWeight="600"
         fontFamily="IBM Plex Mono, monospace"
       >
         H₂O·Mg²⁺
-      </text>
-      <text
-        x="148"
-        y="68"
-        fill="#7A3222"
-        fontSize="9.2"
-        fontFamily="Instrument Sans, sans-serif"
-      >
-        strand snaps
-      </text>
-
-      {/* Weak dashed unpaired interior space */}
-      <rect x="94" y="126" width="76" height="22" rx="2" fill="#FFFFFF" fillOpacity="0.8" stroke="#E5C4B9" />
-      <text
-        x="132"
-        y="140.5"
-        textAnchor="middle"
-        fill="#A63923"
-        fontSize="9.5"
-        fontWeight="500"
-        fontFamily="IBM Plex Mono, monospace"
-      >
-        2&apos;-OH exposed
       </text>
 
       {/* 5' and 3' ticks */}
@@ -265,37 +242,21 @@ export function HeroDiagramDesktop() {
         3&apos;
       </text>
 
-      {/* Single concise bottom caption */}
-      <text x="16" y="220" fill="#47505E" fontSize="11" fontWeight="500" fontFamily="Instrument Sans, sans-serif">
-        Loose loops break faster at 37–50°C
-      </text>
-
       {/* Center Transition Connector */}
-      <rect x="266" y="84" width="92" height="32" rx="2" fill="#FFFFFF" stroke="#16735B" strokeWidth="1.25" />
+      <rect x="266" y="88" width="92" height="24" rx="2" fill="#FFFFFF" stroke="#16735B" strokeWidth="1.25" />
       <text
         x="312"
-        y="97.5"
+        y="103.5"
         textAnchor="middle"
         fill="#16735B"
         fontSize="10"
         fontWeight="600"
         fontFamily="IBM Plex Mono, monospace"
       >
-        Codon
+        Codon swap
       </text>
-      <text
-        x="312"
-        y="109.5"
-        textAnchor="middle"
-        fill="#16735B"
-        fontSize="10"
-        fontWeight="600"
-        fontFamily="IBM Plex Mono, monospace"
-      >
-        swaps
-      </text>
-      <line x1="266" y1="128" x2="352" y2="128" stroke="#47505E" strokeWidth="1.45" />
-      <path d="M347 123.5 L354 128 L347 132.5" stroke="#47505E" strokeWidth="1.45" fill="none" />
+      <line x1="266" y1="126" x2="352" y2="126" stroke="#47505E" strokeWidth="1.45" />
+      <path d="M347 121.5 L354 126 L347 130.5" stroke="#47505E" strokeWidth="1.45" fill="none" />
 
       {/* Stage 02: ThermoRNA Design (#EBF6F2) */}
       <rect x="367.5" y="0.5" width="256" height="239" rx="4" fill="#EBF6F2" stroke="#C5E2D7" />
@@ -308,7 +269,7 @@ export function HeroDiagramDesktop() {
         letterSpacing="0.06em"
         fontFamily="IBM Plex Mono, monospace"
       >
-        02 · THERMORNA DESIGN
+        02 · SHIELDED STEMS
       </text>
 
       {/* Open cobalt 5' AUG ribosome runway */}
@@ -343,7 +304,7 @@ export function HeroDiagramDesktop() {
         fontWeight="600"
         fontFamily="IBM Plex Mono, monospace"
       >
-        5&apos; AUG open
+        5&apos; AUG
       </text>
 
       {/* Shielded double-stranded G-C stem 1 */}
@@ -412,24 +373,6 @@ export function HeroDiagramDesktop() {
         fontFamily="IBM Plex Mono, monospace"
       >
         50°C
-      </text>
-
-      {/* G-C shield label */}
-      <text
-        x="516"
-        y="186"
-        textAnchor="middle"
-        fill="#16735B"
-        fontSize="9.2"
-        fontWeight="600"
-        fontFamily="IBM Plex Mono, monospace"
-      >
-        G–C shielded stems
-      </text>
-
-      {/* Single concise bottom caption */}
-      <text x="384" y="220" fill="#47505E" fontSize="11" fontWeight="500" fontFamily="Instrument Sans, sans-serif">
-        Paired G–C stems stay folded at 50°C
       </text>
     </svg>
   );

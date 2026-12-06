@@ -163,16 +163,13 @@ export function CodonDesignerPanel({
       <div className="plate designer-controls">
         <div className="plate-heading-stack" style={{ marginBottom: 12 }}>
           <div className="plate-title-with-tip">
-            <h3 className="plate-title">1. Pick a design goal</h3>
+            <h3 className="plate-title">1. Design goal</h3>
             <InfoTooltip
               ariaLabel="About design goal"
               align="left"
               content="Every option produces the exact same protein by swapping matching three-letter codons. All stability gains are computer estimates that still need lab tests."
             />
           </div>
-          <p className="plate-subtitle">
-            Every option builds the exact same protein by swapping matching codons.
-          </p>
         </div>
 
         <div className="priority-list" role="radiogroup" aria-label="Design priority">
@@ -300,16 +297,13 @@ export function CodonDesignerPanel({
         <div className="plate-header" style={{ marginBottom: 10 }}>
           <div className="plate-heading-stack">
             <div className="plate-title-with-tip">
-              <h3 className="plate-title">2. Stability vs. reading speed</h3>
+              <h3 className="plate-title">2. Stability vs. codon match</h3>
               <InfoTooltip
                 ariaLabel="About stability vs reading speed chart"
                 align="left"
                 content="Shows computer-modeled 50°C stability gain (vertical axis) against human codon match CAI (horizontal axis) across four non-pathogen proteins. All dots are computer designs that still need lab tests."
               />
             </div>
-            <p className="plate-subtitle">
-              Higher dots resist 50°C heat better (modeled). Dots farther right use more common human codons.
-            </p>
           </div>
 
           <div className="frontier-readout mono" aria-live="polite">
@@ -692,7 +686,7 @@ export function CodonDesignerPanel({
               fontSize="9.5"
               fontFamily="Instrument Sans, sans-serif"
             >
-              Human codon match (CAI) · tap a protein above to switch
+              Human codon match (CAI)
             </text>
 
             {mPareto.length > 1 && (
