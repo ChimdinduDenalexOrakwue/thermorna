@@ -67,10 +67,8 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
       `import thermorna_rs`,
       ``,
       `pf = thermorna_rs.fold_partition_py(seq, 50.0, 150)`,
-      `suite = thermorna_rs.run_pareto_design_suite_py(protein_aa)`,
-      `safe = [d for d in suite if d["max_homopolymer"] <= 4]`,
-      `best = min(safe, key=lambda d: d["hyd_per_nt_50"])`,
-      `print(best["label"], f"AUP50={best['aup_50']:.3f}")`,
+      `designs = thermorna_rs.run_pareto_design_suite_py(protein_aa)`,
+      `best = min(designs, key=lambda d: d["hyd_per_nt_50"])`,
     ].join('\n'),
     rust: [
       `use thermorna_rs::energy::EnergyParams;`,
@@ -110,11 +108,11 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
           <div>
             <div className="section-heading-stack" style={{ marginBottom: 18 }}>
               <div className="heading-with-tip">
-                <h2 className="section-title">Python / Rust</h2>
+                <h2 className="section-title">Code</h2>
                 <InfoTooltip
                   ariaLabel="About Python and Rust SDK"
                   align="left"
-                  content="Safe Rust folding core (thermorna_rs, zero unsafe code) with Python bindings (PyO3) and a CLI."
+                  content="Memory-safe Rust RNA folding engine with Python bindings and a command-line tool."
                 />
               </div>
             </div>
@@ -220,15 +218,9 @@ export function SdkTerminalSection({ activeSequence }: SdkTerminalSectionProps) 
                 <code>
                   <span className="tok-kw">import</span> thermorna_rs{'\n\n'}
                   pf = thermorna_rs.fold_partition_py(seq, 50.0, 150){'\n'}
-                  suite = thermorna_rs.run_pareto_design_suite_py(protein_aa){'\n'}
-                  safe = [d <span className="tok-kw">for</span> d{' '}
-                  <span className="tok-kw">in</span> suite{' '}
-                  <span className="tok-kw">if</span> d[
-                  <span className="tok-str">&quot;max_homopolymer&quot;</span>] &lt;= 4]{'\n'}
-                  best = min(safe, key=<span className="tok-kw">lambda</span> d: d[
-                  <span className="tok-str">&quot;hyd_per_nt_50&quot;</span>]){'\n'}
-                  print(best[<span className="tok-str">&quot;label&quot;</span>],{' '}
-                  <span className="tok-str">f&quot;AUP50={'{best[\'aup_50\']:.3f}'}&quot;</span>)
+                  designs = thermorna_rs.run_pareto_design_suite_py(protein_aa){'\n'}
+                  best = min(designs, key=<span className="tok-kw">lambda</span> d: d[
+                  <span className="tok-str">&quot;hyd_per_nt_50&quot;</span>])
                 </code>
               )}
 

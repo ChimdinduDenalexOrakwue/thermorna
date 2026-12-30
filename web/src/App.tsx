@@ -24,8 +24,11 @@ import {
   ThermoRnaEmblem,
 } from './components/Icons.tsx';
 import { InfoTooltip } from './components/InfoTooltip.tsx';
+import { ProjectSwitcher, RESEARCH_HUB_URL } from './components/ProjectSwitcher.tsx';
+import { RnaseLValidationSection } from './components/RnaseLValidationSection.tsx';
 import { ScorecardStrip, type ScorecardMetrics } from './components/ScorecardStrip.tsx';
 import { SdkTerminalSection } from './components/SdkTerminalSection.tsx';
+import { VideoExplainer } from './components/VideoExplainer.tsx';
 
 type WorkbenchMode = 'score' | 'design';
 
@@ -62,7 +65,7 @@ export default function App() {
   const [isCustomMode, setIsCustomMode] = useState<boolean>(false);
   const [customInput, setCustomInput] = useState<string>(DEFAULT_CUSTOM_RNA);
   const [focusNt, setFocusNt] = useState<number>(PRESET_BY_ID[initial.target].defaultFocusNt);
-  const [activeNav, setActiveNav] = useState<'try' | 'benchmarks' | 'sdk'>('try');
+  const [activeNav, setActiveNav] = useState<'try' | 'benchmarks' | 'validation' | 'sdk'>('try');
 
   const activePreset = PRESET_BY_ID[activeTargetId];
 
@@ -222,10 +225,17 @@ export default function App() {
       <header className="site-header">
         <div className="container header-inner">
           <div className="header-left">
-            <a href="#top" className="brand-link" onClick={() => setActiveNav('try')}>
-              <ThermoRnaEmblem />
-              <span>ThermoRNA.</span>
-            </a>
+            <div className="header-brand-group">
+              <a href={RESEARCH_HUB_URL} className="header-hub-link">
+                <span aria-hidden="true">←</span>
+                <span>All Research</span>
+              </a>
+              <span className="header-hub-sep" aria-hidden="true" />
+              <a href="#top" className="brand-link" onClick={() => setActiveNav('try')}>
+                <ThermoRnaEmblem />
+                <span>ThermoRNA.</span>
+              </a>
+            </div>
 
             <nav className="nav-links" aria-label="Primary navigation">
               <a
@@ -233,7 +243,7 @@ export default function App() {
                 className={`nav-link${activeNav === 'try' ? ' active' : ''}`}
                 onClick={() => setActiveNav('try')}
               >
-                Try it
+                Workbench
               </a>
               <a
                 href="#benchmarks"
@@ -243,11 +253,18 @@ export default function App() {
                 Benchmarks
               </a>
               <a
+                href="#validation"
+                className={`nav-link${activeNav === 'validation' ? ' active' : ''}`}
+                onClick={() => setActiveNav('validation')}
+              >
+                Cell check
+              </a>
+              <a
                 href="#sdk"
                 className={`nav-link${activeNav === 'sdk' ? ' active' : ''}`}
                 onClick={() => setActiveNav('sdk')}
               >
-                Rust &amp; Python
+                Code
               </a>
               <a
                 href={PAPER_URL}
@@ -261,6 +278,7 @@ export default function App() {
           </div>
 
           <div className="header-right">
+            <ProjectSwitcher currentId="thermorna" />
             <a
               href="https://github.com/ChimdinduDenalexOrakwue/thermorna"
               target="_blank"
@@ -274,21 +292,22 @@ export default function App() {
 
           <div className="mobile-header-links">
             <a
-              href={PAPER_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="header-ext"
+              href={RESEARCH_HUB_URL}
+              className="mobile-hub-link"
+              aria-label="All Research Hub"
             >
-              <span>Paper</span>
+              <span aria-hidden="true">←</span>
+              <span>Hub</span>
             </a>
+            <ProjectSwitcher currentId="thermorna" compact />
             <a
               href="https://github.com/ChimdinduDenalexOrakwue/thermorna"
               target="_blank"
               rel="noreferrer"
-              className="header-ext"
+              className="mobile-nav-icon"
+              aria-label="ThermoRNA on GitHub"
             >
               <GitHubIcon />
-              <span>GitHub</span>
             </a>
           </div>
         </div>
@@ -301,9 +320,6 @@ export default function App() {
             <div className="hero-grid">
               <div className="hero-left">
                 <h1 className="hero-title">Protect fragile mRNA loops without changing the protein</h1>
-                <p className="hero-body">
-                  Maps mRNA folding across 24°C, 37°C, and 50°C and optimizes synonymous codons.
-                </p>
 
                 <div className="hero-actions desktop-only-flex">
                   <a
@@ -314,7 +330,7 @@ export default function App() {
                       setActiveNav('try');
                     }}
                   >
-                    Score mRNA ↓
+                    Score ↓
                   </a>
                   <a
                     href="#try-it"
@@ -325,7 +341,7 @@ export default function App() {
                       setActiveNav('try');
                     }}
                   >
-                    Design codons →
+                    Design →
                   </a>
                   <a
                     href={PAPER_URL}
@@ -335,20 +351,18 @@ export default function App() {
                   >
                     Paper ↗
                   </a>
+                  <InfoTooltip
+                    ariaLabel="Why mRNA loops break and how codon swaps help"
+                    align="left"
+                    title="How ThermoRNA works"
+                    content="An mRNA strand snaps fastest where its letters hang loose in open loops. Swapping matching three-letter codons pairs those weak spots into sturdy stems across 24°C, 37°C, and 50°C while keeping the start open and the protein identical. All codon designs shown here are computer estimates that still need lab tests."
+                  />
                 </div>
               </div>
 
               <div className="hero-right">
                 <div className="desktop-only-block">
                   <HeroDiagramDesktop />
-                  <div className="hero-why-row">
-                    <InfoTooltip
-                      triggerText="Mechanism"
-                      ariaLabel="Why does mRNA stability matter?"
-                      align="right"
-                      content="Loose single-stranded RNA loops snap easily in water. Swapping matching codons lets the strand pair into sturdy stems while keeping the 5'-AUG start open for cells to read. All codon designs here are computer estimates that still need lab tests."
-                    />
-                  </div>
                 </div>
 
                 <div className="mobile-only-block">
@@ -358,6 +372,14 @@ export default function App() {
             </div>
           </div>
         </section>
+
+        {/* Visual Explainer Video */}
+        <VideoExplainer
+          slug="thermorna_folding"
+          title="Why RNA Folds Differently at Fever Temperatures"
+          duration="3:04"
+          version="16f643fd"
+        />
 
         {/* Interactive mRNA Workbench */}
         <section id="try-it" className="workbench-section">
@@ -369,7 +391,7 @@ export default function App() {
                   <InfoTooltip
                     ariaLabel="About the mRNA sequence workbench"
                     align="left"
-                    content="Uses exact Turner-2004 RNA folding math at 24°C, 37°C, and 50°C. Presets show four non-pathogen proteins, and pasted sequences fold live in your browser."
+                    content="Uses standard RNA folding physics at room temperature (24°C), body temperature (37°C), and heat stress (50°C). Pick one of four non-disease test proteins or paste your own sequence to fold it live in your browser."
                   />
                 </div>
               </div>
@@ -449,7 +471,7 @@ export default function App() {
                 {/* Sequence Input Bar */}
                 <div className="seq-bar">
                   <div className="seq-bar-field">
-                    <span className="seq-badge mono">5&apos;→3&apos;</span>
+                    <span className="seq-badge mono" title="RNA letters from 5' start to 3' end">RNA</span>
                     <span className="seq-excerpt mono" title={activeSequence}>
                       {activeSequence.slice(0, 78)}…
                     </span>
@@ -469,9 +491,7 @@ export default function App() {
                       onClick={handleToggleScan}
                     >
                       <span className="desktop-only-inline">
-                        {showUnfoldingScan
-                          ? 'Hide map'
-                          : `Scan ${activeLengthNt.toLocaleString()} nt →`}
+                        {showUnfoldingScan ? 'Hide map' : 'Scan all →'}
                       </span>
                       <span className="mobile-only-inline">
                         {showUnfoldingScan ? 'Hide' : 'Scan →'}
@@ -484,7 +504,7 @@ export default function App() {
                 {isCustomMode && (
                   <div className="custom-rna-box">
                     <div className="custom-rna-header">
-                      <span className="plate-title">Paste RNA or FASTA sequence (A, C, G, U / T)</span>
+                      <span className="plate-title">Paste RNA letters (A, C, G, U / T)</span>
                       <span className="custom-rna-status mono">
                         {customEval.scored
                           ? `${customEval.scored.lengthNt} nt · GC ${customEval.scored.stats.gcPct.toFixed(1)}% · U ${customEval.scored.stats.uPct.toFixed(1)}%`
@@ -564,6 +584,9 @@ export default function App() {
             setActiveNav('try');
           }}
         />
+
+        {/* Real-Cell Check: Where Viruses Trigger mRNA Cuts */}
+        <RnaseLValidationSection />
 
         {/* Rust & Python SDK Terminal */}
         <SdkTerminalSection activeSequence={activeSequence} />

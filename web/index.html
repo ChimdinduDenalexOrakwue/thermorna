@@ -7,7 +7,7 @@
     <title>ThermoRNA — mRNA Stability &amp; Codon Design</title>
     <meta
       name="description"
-      content="Open-source tool that maps mRNA folding at 24°C, 37°C, and 50°C to spot fragile loops and swap matching codons without changing the protein."
+      content="Open-source tool that maps mRNA folding at 24°C, 37°C, and 50°C to find fragile loops and test matching codon swaps without changing the protein."
     />
     <meta
       name="robots"
@@ -20,7 +20,7 @@
     <meta property="og:title" content="ThermoRNA — mRNA Stability &amp; Codon Design" />
     <meta
       property="og:description"
-      content="Map mRNA folding across 24°C, 37°C, and 50°C to find fragile loops and explore codon designs that shield weak loops while keeping the start signal open."
+      content="Map mRNA folding across 24°C, 37°C, and 50°C to spot fragile loops and explore codon designs that shield weak loops while keeping the start signal open."
     />
     <meta property="og:image" content="https://thermorna.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -33,7 +33,7 @@
     <meta name="twitter:title" content="ThermoRNA — mRNA Stability &amp; Codon Design" />
     <meta
       name="twitter:description"
-      content="Open-source Rust and Python tool for multi-temperature mRNA folding, loop breakdown prediction, and modeled codon design."
+      content="Open-source Rust and Python tool for multi-temperature mRNA folding, loop stability scoring, and modeled codon design."
     />
     <meta name="twitter:image" content="https://thermorna.com/og-image.png" />
     <meta
@@ -117,34 +117,32 @@
       <main>
         <h1>Protect fragile mRNA loops without changing the protein</h1>
         <p>
-          An mRNA strand breaks fastest where its letters hang loose in open loops. If you fold the
-          whole strand too tight, cells struggle to read the start signal. ThermoRNA maps mRNA
-          folding at 24°C, 37°C, and 50°C, then swaps matching codons to shield weak loops while
-          keeping the protein identical.
+          An mRNA strand snaps fastest where its letters hang loose in open loops. ThermoRNA maps
+          mRNA folding at room temperature (24°C), body temperature (37°C), and heat stress (50°C),
+          then tests matching three-letter codon swaps that pair weak loops into sturdy stems while
+          keeping the start signal open for cells to read.
         </p>
         <ul>
           <li>
-            <strong>Pure-Rust folding engine:</strong> Matches ViennaRNA 2.8.0 (r = 0.9998 at 37°C).
-            All 7 loop-shape chances sum to 1 within 1.42 × 10⁻¹⁴.
+            <strong>Folding physics:</strong> Pure-Rust engine matches ViennaRNA, the standard RNA
+            folding tool, across 24°C, 37°C, and 50°C (0.9998 match at 37°C).
           </li>
           <li>
-            <strong>Lab tests:</strong> Cuts OpenVaccine-107 unseen error by 44% (0.2415 MCRMSE
-            across 238 RNAs in 89 clusters). Zero-shot PERSIST-seq transfer leads at r = 0.7739 on
-            193 full-length mRNAs.
+            <strong>Lab data checks:</strong> Cuts prediction error by 44% on 238 unseen lab RNAs
+            and tracks breakdown speeds across 193 full-length mRNAs without retraining (0.77
+            match).
           </li>
           <li>
-            <strong>Modeled codon designs:</strong> Tested on five benign proteins (hEPO, eGFP,
-            hFIX, Firefly Luciferase, Human CFTR). Modeled 50°C gains are 1.11×–1.38× (1.64× eGFP
-            vs. ModernaRef). Under ViennaRNA 2.8.0 37°C MFE + DegScore 2.1, modeled half-life gains
-            are 1.01×–1.10× across five proteins (1.24× eGFP vs. ModernaRef). These are computer
-            estimates; lab tests are still needed.
+            <strong>Modeled codon designs:</strong> Tested across five benign test proteins (hEPO,
+            eGFP, Factor IX, Firefly Luciferase, and Human CFTR). All codon stability gains are
+            computer estimates that still need lab confirmation.
           </li>
         </ul>
         <nav aria-label="ThermoRNA links">
           <a href="https://denalex-computational-science.pages.dev/">Research Hub</a> ·
-          <a href="https://doi.org/10.5281/zenodo.24733469">Preprint (Zenodo Concept DOI)</a> ·
+          <a href="https://doi.org/10.5281/zenodo.24733469">Preprint</a> ·
           <a href="https://github.com/ChimdinduDenalexOrakwue/thermorna">GitHub</a> ·
-          <a href="https://pypi.org/project/thermorna/">PyPI Package</a> ·
+          <a href="https://pypi.org/project/thermorna/">PyPI</a> ·
           <a href="https://thermoidp.com/">ThermoIDP</a> ·
           <a href="https://thermoab.dev/">ThermoAb</a>
         </nav>

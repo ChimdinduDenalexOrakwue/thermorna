@@ -15,6 +15,12 @@ const BAR_COLORS: Record<string, string> = {
   terracottaMuted: '#C98A7C',
 };
 
+const DISPLAY_LABELS: Record<string, string> = {
+  'DegScore 2.1': 'DegScore',
+  'OpenVaccine #1 (Nullrecurrent)': 'OpenVaccine #1',
+  'OpenVaccine #2 (Kazuki2)': 'OpenVaccine #2',
+};
+
 export function BenchmarksSection({ activeTargetId, onSelectTarget }: BenchmarksSectionProps) {
   const maxOod = 0.46;
   const maxPersist = 1.0;
@@ -23,48 +29,45 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
     <section id="benchmarks" className="band-section">
       <div className="container">
         <div className="section-header-row">
-          <div className="section-heading-stack">
-            <div className="heading-with-tip">
-              <h2 className="section-title">Benchmarks</h2>
-              <InfoTooltip
-                ariaLabel="About lab data tests"
-                align="left"
-                content="Checked on unseen RNA groups from OpenVaccine (238 test RNAs across 89 clusters, zero overlap) and real lab breakdown rates on 193 full-length PERSIST-seq mRNAs. Computer-modeled codon designs sit in a separate table below."
-              />
-            </div>
+          <div className="heading-with-tip">
+            <h2 className="section-title">Benchmarks</h2>
+            <InfoTooltip
+              ariaLabel="About benchmark datasets"
+              align="left"
+              content="Checks error on 238 unseen lab RNAs and breakdown match across 193 full-length mRNAs without retraining. Also compares modeled codon designs across four safe test proteins."
+            />
           </div>
 
           <div className="parity-badge-row">
             <span className="parity-badge mono">
-              r = {BENCHMARKS.viennaParity.r37.toFixed(4)} vs. ViennaRNA
+              Matches ViennaRNA physics
             </span>
             <InfoTooltip
-              ariaLabel="About pure Rust match"
+              ariaLabel="About pure Rust folding accuracy"
               align="right"
-              content="Safe Rust engine (zero unsafe code) matching ViennaRNA 2.8.0 at 24°C, 37°C, and 50°C. All 7 fold-shape chances sum to 100% within 1.42 × 10⁻¹⁴."
+              content="The built-in Rust folding engine follows the standard Turner-2004 RNA folding rules across room temperature (24°C), body temperature (37°C), and heat stress (50°C), matching ViennaRNA."
             />
           </div>
         </div>
 
-        {/* Side-by-side Wet-Lab Assay Benchmark Cards */}
+        {/* Simultaneous Side-by-Side Wet-Lab Benchmark Charts */}
         <div className="bench-grid">
-          {/* Left Card: OOD MCRMSE */}
           <div className="plate bench-card">
             <div className="bench-card-header">
               <div className="bench-card-title">
-                <span>OpenVaccine-107 (OOD)</span>
+                <span>Error on unseen RNAs</span>
                 <InfoTooltip
-                  ariaLabel="About prediction error on new RNAs"
+                  ariaLabel="About unseen RNA prediction error"
                   align="left"
-                  content="Average error (MCRMSE, lower is better) across 238 unseen OpenVaccine-107 RNAs in 89 sequence clusters (no shared 18-base stretches, 5,000-bootstrap tests). Cuts error 44% vs. ViennaRNA and ~28% vs. size-matched sequence-only AI (p = 4e-4). On longer 130-nt RNAs (n = 1,172): 0.3677 vs. 0.4951."
+                  content="Compares average per-base prediction error on lab RNAs that do not closely match the training sequences. Lower bars mean closer agreement with real lab measurements."
                 />
               </div>
-              <span className="bench-headline-tag tone-pine mono">−44% vs. ViennaRNA</span>
+              <span className="bench-headline-tag tone-pine mono">Lower is better</span>
             </div>
 
             <div className="bench-axis-row mono">
               <span>Model</span>
-              <span>MCRMSE ↓ (n = 238)</span>
+              <span>Error ↓ (n = 238)</span>
             </div>
 
             <div className="bench-bar-list">
@@ -73,7 +76,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                 return (
                   <div key={row.label} className="bench-bar-row">
                     <span className={`bench-bar-name${row.highlight ? ' bold' : ''}`}>
-                      {row.label}
+                      {DISPLAY_LABELS[row.label] ?? row.label}
                     </span>
                     <div className="bench-bar-track" aria-hidden="true">
                       <div
@@ -84,9 +87,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                         }}
                       />
                     </div>
-                    <span
-                      className={`bench-bar-val mono${row.highlight ? ' tone-pine' : ''}`}
-                    >
+                    <span className={`bench-bar-val mono${row.highlight ? ' tone-pine' : ''}`}>
                       {row.mcrmse.toFixed(4)}
                     </span>
                   </div>
@@ -95,23 +96,22 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
             </div>
           </div>
 
-          {/* Right Card: PERSIST-seq Direct Transfer (Zero-Origin Scale) */}
           <div className="plate bench-card">
             <div className="bench-card-header">
               <div className="bench-card-title">
-                <span>PERSIST-seq (zero-shot)</span>
+                <span>Full-length mRNA match</span>
                 <InfoTooltip
-                  ariaLabel="About PERSIST-seq lab test"
+                  ariaLabel="About full-length mRNA lab correlation"
                   align="right"
-                  content="Bars show Pearson r (0–1 scale, higher is better) against lab RT-PCR breakdown rates (k_deg/hr) on 193 full-length mRNAs (504–1,588 nt, Leppek et al. 2022) with zero fine-tuning. Pearson 95% confidence intervals overlap the top baseline (Nullrecurrent). Separately, ThermoRNA leads on Spearman rank order (Spearman rank-order p = 0.040 for Physics and Spearman p = 0.036 for Hybrid vs. Nullrecurrent)."
+                  content="Compares how closely predicted stability tracks lab breakdown speeds across full-length mRNA strands without retraining. Higher bars mean stronger agreement."
                 />
               </div>
-              <span className="bench-headline-tag tone-pine mono">r = 0.7739</span>
+              <span className="bench-headline-tag tone-pine mono">Higher is better</span>
             </div>
 
             <div className="bench-axis-row mono">
               <span>Model</span>
-              <span>Pearson r ↑ (n = 193)</span>
+              <span>Match ↑ (n = 193)</span>
             </div>
 
             <div className="bench-bar-list">
@@ -120,7 +120,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                 return (
                   <div key={row.label} className="bench-bar-row">
                     <span className={`bench-bar-name${row.highlight ? ' bold' : ''}`}>
-                      {row.label}
+                      {DISPLAY_LABELS[row.label] ?? row.label}
                     </span>
                     <div className="bench-bar-track" aria-hidden="true">
                       <div
@@ -131,9 +131,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                         }}
                       />
                     </div>
-                    <span
-                      className={`bench-bar-val mono${row.highlight ? ' tone-pine' : ''}`}
-                    >
+                    <span className={`bench-bar-val mono${row.highlight ? ' tone-pine' : ''}`}>
                       {row.pearsonR.toFixed(4)}
                     </span>
                   </div>
@@ -143,22 +141,20 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
           </div>
         </div>
 
-        {/* Distinct Subsection: Modeled Codon Design Outputs (Separate from Wet-Lab Benchmarks) */}
-        <div className="modeled-section-header">
-          <div className="section-heading-stack">
-            <div className="heading-with-tip">
-              <h3 className="section-subtitle">Modeled codon designs</h3>
+        {/* Full-Width Modeled Codon Designs Table */}
+        <div className="plate therapeutic-table-card">
+          <div className="bench-card-header">
+            <div className="bench-card-title">
+              <span>Modeled codon designs</span>
               <InfoTooltip
-                ariaLabel="About modeled codon designs"
+                ariaLabel="About modeled codon design estimates"
                 align="left"
-                content="Turner-2004 folding estimates across five non-pathogen proteins (hFIX in Methods & limits). Under single-pipeline ViennaRNA 2.8.0 (37°C MFE) + DegScore 2.1, modeled half-life gains are 1.01×–1.10× across five proteins (1.24× eGFP vs. ModernaRef). Modeled estimates, not wet-lab proof."
+                content="Computer physics estimates across benign test proteins (with a fifth protein, Factor IX, in Methods). Checked with an independent folding tool (ViennaRNA + DegScore), modeled gains are a modest 1.01× to 1.10×. Click any row to open it above."
               />
             </div>
+            <span className="bench-headline-tag tone-pine mono">Modeled estimate</span>
           </div>
-          <span className="parity-badge mono">Modeled estimate</span>
-        </div>
 
-        <div className="plate therapeutic-table-card">
           <div className="table-scroll">
             <table className="compact-table">
               <thead>
@@ -168,11 +164,11 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                   <th className="num">50°C loops</th>
                   <th className="num">
                     <span className="th-with-tip">
-                      <span>5&apos; gate</span>
+                      <span>Start site</span>
                       <InfoTooltip
-                        ariaLabel="About 5-prime start gate column"
+                        ariaLabel="About start site folding energy"
                         align="right"
-                        content="Folding energy (kcal/mol) of the first 42 letters around the AUG start signal. Warmer (less negative) values keep the start site open for ribosomes."
+                        content="Folding energy (in kcal/mol) of the first 42 letters around the start signal. Less negative numbers mean a looser entrance that cells can read more easily."
                       />
                     </span>
                   </th>
@@ -181,7 +177,7 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
               </thead>
               <tbody>
                 {THERAPEUTIC_PRESETS.map((preset) => {
-                  const flagship = preset.designs.find((d) => d.label === preset.flagshipLabel)!;
+                  const topDesign = preset.designs.find((d) => d.label === preset.flagshipLabel)!;
                   const cai = preset.designs.find((d) => d.label === 'CAI-Optimal')!;
                   const isActive = preset.id === activeTargetId;
 
@@ -207,25 +203,22 @@ export function BenchmarksSection({ activeTargetId, onSelectTarget }: Benchmarks
                         </span>
                       </td>
                       <td className="num mono tone-pine bold-num">
-                        {flagship.relHalfLife50.toFixed(2)}×
+                        {topDesign.relHalfLife50.toFixed(2)}×
                       </td>
                       <td className="num mono">
                         <span className="muted-num">{(cai.aup50 * 100).toFixed(1)}%</span>
                         <span className="table-arrow">→</span>
-                        <span className="tone-ink bold-num">{(flagship.aup50 * 100).toFixed(1)}%</span>
+                        <span className="tone-ink bold-num">{(topDesign.aup50 * 100).toFixed(1)}%</span>
                       </td>
                       <td className="num mono tone-cobalt">
-                        {flagship.dg5pInit.toFixed(1)}
+                        {topDesign.dg5pInit.toFixed(1)}
                       </td>
-                      <td className="num mono tone-pine hide-mobile-col">≤ 4 nt</td>
+                      <td className="num mono tone-pine hide-mobile-col">≤ 4</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          </div>
-          <div className="bench-table-foot mono">
-            ViennaRNA 2.8.0 (37°C MFE) + DegScore 2.1: 1.01×–1.10× (5 proteins); 1.24× eGFP vs. ModernaRef
           </div>
         </div>
       </div>

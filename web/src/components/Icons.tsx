@@ -69,8 +69,13 @@ export function InfoIcon() {
   return (
     <svg className="info-svg" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.35" />
-      <line x1="8" y1="7.2" x2="8" y2="11.2" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
-      <circle cx="8" cy="4.8" r="0.65" fill="currentColor" />
+      <path
+        d="M6.2 6.2C6.2 5.2 7 4.5 8 4.5C9 4.5 9.8 5.2 9.8 6.1C9.8 6.9 9.2 7.4 8.5 7.8C8.1 8 8 8.3 8 8.9"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+      />
+      <circle cx="8" cy="11.1" r="0.7" fill="currentColor" />
     </svg>
   );
 }
@@ -147,7 +152,7 @@ export function HeroDiagramDesktop() {
       width="100%"
       style={{ display: 'block' }}
       role="img"
-      aria-label="Two-stage scientific diagram comparing a vulnerable single-stranded RNA loop snapping under water and magnesium ions against a ThermoRNA trade-off frontier design with an open cobalt 5-prime AUG ribosome runway and paired pine G-C stems holding up to 50 degrees Celsius"
+      aria-label="Two-stage diagram comparing an exposed single-stranded RNA loop snapping in water against a ThermoRNA design with an open start site and paired stems holding up to 50 degrees Celsius"
     >
       {/* Stage 01: Vulnerable Loop (#FAF0ED) */}
       <rect x="0.5" y="0.5" width="256" height="239" rx="4" fill="#FAF0ED" stroke="#E9D1C9" />
@@ -160,7 +165,7 @@ export function HeroDiagramDesktop() {
         letterSpacing="0.06em"
         fontFamily="IBM Plex Mono, monospace"
       >
-        01 · UNPAIRED LOOP
+        LOOSE LOOP
       </text>
 
       {/* Thermal vibration ghost arc showing loop fraying */}
@@ -231,7 +236,21 @@ export function HeroDiagramDesktop() {
         fontWeight="600"
         fontFamily="IBM Plex Mono, monospace"
       >
-        H₂O·Mg²⁺
+        Water
+      </text>
+
+      {/* Weak dashed unpaired interior space */}
+      <rect x="94" y="126" width="76" height="22" rx="2" fill="#FFFFFF" fillOpacity="0.8" stroke="#E5C4B9" />
+      <text
+        x="132"
+        y="140.5"
+        textAnchor="middle"
+        fill="#A63923"
+        fontSize="9.5"
+        fontWeight="500"
+        fontFamily="IBM Plex Mono, monospace"
+      >
+        Weak spot
       </text>
 
       {/* 5' and 3' ticks */}
@@ -253,7 +272,7 @@ export function HeroDiagramDesktop() {
         fontWeight="600"
         fontFamily="IBM Plex Mono, monospace"
       >
-        Codon swap
+        Swap codons
       </text>
       <line x1="266" y1="126" x2="352" y2="126" stroke="#47505E" strokeWidth="1.45" />
       <path d="M347 121.5 L354 126 L347 130.5" stroke="#47505E" strokeWidth="1.45" fill="none" />
@@ -269,7 +288,7 @@ export function HeroDiagramDesktop() {
         letterSpacing="0.06em"
         fontFamily="IBM Plex Mono, monospace"
       >
-        02 · SHIELDED STEMS
+        PAIRED STEMS
       </text>
 
       {/* Open cobalt 5' AUG ribosome runway */}
@@ -304,7 +323,7 @@ export function HeroDiagramDesktop() {
         fontWeight="600"
         fontFamily="IBM Plex Mono, monospace"
       >
-        5&apos; AUG
+        Start
       </text>
 
       {/* Shielded double-stranded G-C stem 1 */}
@@ -386,7 +405,7 @@ export function HeroDiagramMobile() {
       width="100%"
       style={{ display: 'block' }}
       role="img"
-      aria-label="Loose single-stranded RNA loop snapping in water compared to ThermoRNA paired G-C stems with an open 5-prime AUG start"
+      aria-label="Diagram comparing a loose single-stranded RNA loop snapping in water against a ThermoRNA design with paired stems and an open start signal"
     >
       {/* Left: Vulnerable Loop */}
       <rect x="0.5" y="0.5" width="144" height="137" rx="4" fill="#FAF0ED" stroke="#E9D1C9" />
@@ -399,7 +418,7 @@ export function HeroDiagramMobile() {
         letterSpacing="0.05em"
         fontFamily="IBM Plex Mono, monospace"
       >
-        01 · LOOSE LOOP
+        LOOSE LOOP
       </text>
 
       <path
@@ -424,10 +443,10 @@ export function HeroDiagramMobile() {
         <circle key={i} cx={x} cy={y} r="3" fill="#C84B31" />
       ))}
       <text x="90" y="39" fill="#A63923" fontSize="8.2" fontWeight="600" fontFamily="IBM Plex Mono, monospace">
-        H₂O·Mg²⁺
+        Water
       </text>
       <text x="10" y="123" fill="#47505E" fontSize="9.2" fontWeight="500" fontFamily="Instrument Sans, sans-serif">
-        Loops snap at 37–50°C
+        Loops snap easily
       </text>
 
       {/* Center Codon Swaps Arrow */}
@@ -468,7 +487,7 @@ export function HeroDiagramMobile() {
         letterSpacing="0.05em"
         fontFamily="IBM Plex Mono, monospace"
       >
-        02 · THERMORNA
+        PAIRED STEMS
       </text>
 
       {/* Open 5' AUG */}
@@ -481,7 +500,7 @@ export function HeroDiagramMobile() {
         strokeWidth="1.1"
       />
       <text x="216" y="72" fill="#2457C5" fontSize="8" fontWeight="600" fontFamily="IBM Plex Mono, monospace">
-        5&apos; AUG
+        Start
       </text>
 
       {/* Two G-C stems */}
@@ -501,7 +520,7 @@ export function HeroDiagramMobile() {
         50°C
       </text>
       <text x="215" y="123" fill="#47505E" fontSize="9.2" fontWeight="500" fontFamily="Instrument Sans, sans-serif">
-        G–C stems hold to 50°C
+        Stems hold to 50°C
       </text>
     </svg>
   );

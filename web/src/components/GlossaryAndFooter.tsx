@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GLOSSARY_ITEMS, TECHNICAL_DETAILS } from '../data/verifiedData.ts';
 import { BookIcon, DocIcon, GitHubIcon, XLogoIcon } from './Icons.tsx';
+import { FooterSuiteNav } from './ProjectSwitcher.tsx';
 
 export const PAPER_URL = 'https://doi.org/10.5281/zenodo.24733469';
 
@@ -50,7 +51,7 @@ export function GlossaryAndFooter() {
             >
               <span className="drawer-title-wrap">
                 <DocIcon color="#646E7D" />
-                <span className="drawer-title">Methods &amp; limits</span>
+                <span className="drawer-title">Methods</span>
               </span>
               <span className="drawer-icon">{techOpen ? '−' : '+'}</span>
             </button>
@@ -74,6 +75,7 @@ export function GlossaryAndFooter() {
       {/* Centered ants-bench-style Footer */}
       <footer className="site-footer">
         <div className="container">
+          <FooterSuiteNav currentId="thermorna" />
           <div className="footer-ants-row">
             <a
               href={PAPER_URL}

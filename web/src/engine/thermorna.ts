@@ -1096,8 +1096,8 @@ export function suggestCodonSwap(seq: string, ntIndex0: number): CodonSwapSugges
       currentCodon: seq.slice(start),
       suggestedCodon: null,
       aminoAcid: '?',
-      shortAction: `End base at nt ${ntIndex0 + 1}`,
-      tooltipDetail: "Extra letters at the 3' end do not form a full three-letter codon.",
+      shortAction: `End letter at #${ntIndex0 + 1}`,
+      tooltipDetail: 'Leftover letters at the tail end do not form a full three-letter codon.',
     };
   }
   const codon = seq.slice(start, start + 3);
@@ -1110,8 +1110,8 @@ export function suggestCodonSwap(seq: string, ntIndex0: number): CodonSwapSugges
       currentCodon: codon,
       suggestedCodon: null,
       aminoAcid: aa,
-      shortAction: `Keep 5' codon ${codonIdx0 + 1} open`,
-      tooltipDetail: `Codon ${codonIdx0 + 1} (${codon} → ${aa}) sits near the 5'-AUG start signal. Leaving it loose helps ribosomes grab the strand.`,
+      shortAction: `Keep start codon ${codonIdx0 + 1} open`,
+      tooltipDetail: `Codon ${codonIdx0 + 1} (${codon}) sits right next to the start signal. Leaving it loose helps cells grab the strand and begin reading.`,
     };
   }
 
@@ -1128,7 +1128,7 @@ export function suggestCodonSwap(seq: string, ntIndex0: number): CodonSwapSugges
       suggestedCodon: alt,
       aminoAcid: aa,
       shortAction: `Shield with codon ${codonIdx0 + 1} G–C swap`,
-      tooltipDetail: `Swapping codon ${codonIdx0 + 1} from ${codon} to ${alt} keeps amino acid ${aa} identical while adding stronger G–C pairing at 50°C.`,
+      tooltipDetail: `Swapping codon ${codonIdx0 + 1} from ${codon} to ${alt} keeps the protein letter (${aa}) the same while adding stronger G–C pairing at 50°C.`,
     };
   }
   if (alt) {
@@ -1138,7 +1138,7 @@ export function suggestCodonSwap(seq: string, ntIndex0: number): CodonSwapSugges
       suggestedCodon: alt,
       aminoAcid: aa,
       shortAction: `Tune codon ${codonIdx0 + 1} (${codon}→${alt})`,
-      tooltipDetail: `Swapping ${codon} to ${alt} (same amino acid ${aa}) lets the matching partner codon lock into a paired stem without changing the protein.`,
+      tooltipDetail: `Swapping ${codon} to ${alt} keeps the same protein letter (${aa}) and helps this spot pair up into a sturdy stem.`,
     };
   }
   return {
@@ -1147,7 +1147,7 @@ export function suggestCodonSwap(seq: string, ntIndex0: number): CodonSwapSugges
     suggestedCodon: null,
     aminoAcid: aa,
     shortAction: `Pair partner opposite codon ${codonIdx0 + 1}`,
-    tooltipDetail: `${codon} (${aa}) has only one codon, so ThermoRNA strengthens it by tuning its matching partner across the stem.`,
+    tooltipDetail: `${codon} (${aa}) has only one three-letter code, so ThermoRNA strengthens this spot by tuning its matching partner across the stem.`,
   };
 }
 
@@ -1167,7 +1167,7 @@ export const STATE_LABELS: Record<DominantStateKey, string> = {
   internal: 'Internal loop',
   bulge: 'Bulge',
   junction: 'Junction',
-  external: "Open 5' tail",
+  external: 'Open start/end',
 };
 
 export function classifyDominantState(probs: {

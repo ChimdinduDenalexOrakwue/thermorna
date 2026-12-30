@@ -70,19 +70,19 @@ export function CodonDesignerPanel({
       id: 'cold_chain',
       title: 'Best 50°C stability (est.)',
       gain: `${coldChainPt.relHalfLife50.toFixed(2)}×`,
-      tooltip: `${coldChainPt.label} (computer estimate): Human codon match ${coldChainPt.cai.toFixed(3)} CAI, loose loops ${(coldChainPt.aup37 * 100).toFixed(1)}% at 37°C and ${(coldChainPt.aup50 * 100).toFixed(1)}% at 50°C, 5' start gate ${coldChainPt.dg5pInit.toFixed(1)} kcal/mol, max repeat ${coldChainPt.maxHomopolymer} nt.`,
+      tooltip: `Focuses on heat resistance (computer estimate). It cuts open loops to ${(coldChainPt.aup37 * 100).toFixed(1)}% at body temperature and ${(coldChainPt.aup50 * 100).toFixed(1)}% at 50°C, while keeping a human codon score of ${coldChainPt.cai.toFixed(2)}, an open start site (${coldChainPt.dg5pInit.toFixed(1)} kcal/mol), and repeats at ${coldChainPt.maxHomopolymer} or fewer.`,
     },
     {
       id: 'balanced',
       title: 'Balanced stability & speed',
       gain: `${balancedPt.relHalfLife50.toFixed(2)}×`,
-      tooltip: `${balancedPt.label} (computer estimate): Human codon match ${balancedPt.cai.toFixed(3)} CAI, loose loops ${(balancedPt.aup37 * 100).toFixed(1)}% at 37°C and ${(balancedPt.aup50 * 100).toFixed(1)}% at 50°C, 5' start gate ${balancedPt.dg5pInit.toFixed(1)} kcal/mol, max repeat ${balancedPt.maxHomopolymer} nt.`,
+      tooltip: `Splits the difference between heat stability and fast protein reading (computer estimate). Open loops sit at ${(balancedPt.aup37 * 100).toFixed(1)}% at 37°C and ${(balancedPt.aup50 * 100).toFixed(1)}% at 50°C, with a human codon score of ${balancedPt.cai.toFixed(2)} and repeats capped at ${balancedPt.maxHomopolymer}.`,
     },
     {
       id: 'max_speed',
       title: 'Fastest cell reading',
       gain: `${maxSpeedPt.relHalfLife50.toFixed(2)}×`,
-      tooltip: `${maxSpeedPt.label} (computer estimate): Human codon match ${maxSpeedPt.cai.toFixed(3)} CAI, loose loops ${(maxSpeedPt.aup37 * 100).toFixed(1)}% at 37°C and ${(maxSpeedPt.aup50 * 100).toFixed(1)}% at 50°C, 5' start gate ${maxSpeedPt.dg5pInit.toFixed(1)} kcal/mol, max repeat ${maxSpeedPt.maxHomopolymer} nt.`,
+      tooltip: `Prioritizes the codons human cells read fastest (computer estimate, codon score ${maxSpeedPt.cai.toFixed(2)}). It still trims open loops to ${(maxSpeedPt.aup37 * 100).toFixed(1)}% at 37°C while keeping the start open (${maxSpeedPt.dg5pInit.toFixed(1)} kcal/mol) and repeats at ${maxSpeedPt.maxHomopolymer} or fewer.`,
     },
   ];
 
@@ -118,7 +118,7 @@ export function CodonDesignerPanel({
 
   const inspected = hoveredPoint ?? { targetName: activePreset.shortName, point: selectedPt };
 
-  // Desktop 2×2 Pareto Frontier SVG layout
+  // Desktop 2×2 Trade-off Curve SVG layout
   const svgW = 748;
   const svgH = 364;
   const axisPadL = 16;
@@ -159,15 +159,15 @@ export function CodonDesignerPanel({
 
   return (
     <div className="designer-grid">
-      {/* Left Panel: 1. Pick a goal */}
+      {/* Left Panel: Pick a goal */}
       <div className="plate designer-controls">
         <div className="plate-heading-stack" style={{ marginBottom: 12 }}>
           <div className="plate-title-with-tip">
-            <h3 className="plate-title">1. Design goal</h3>
+            <h3 className="plate-title">Design goal</h3>
             <InfoTooltip
               ariaLabel="About design goal"
               align="left"
-              content="Every option produces the exact same protein by swapping matching three-letter codons. All stability gains are computer estimates that still need lab tests."
+              content="Every option builds the exact same protein by choosing different matching three-letter codes. All stability gains shown here are computer estimates that still need lab testing."
             />
           </div>
         </div>
@@ -213,12 +213,12 @@ export function CodonDesignerPanel({
                 checked={guardOpen5p}
                 onChange={(e) => setGuardOpen5p(e.target.checked)}
               />
-              <span>Keep 5&apos; start gate open</span>
+              <span>Keep start site open</span>
             </label>
             <InfoTooltip
-              ariaLabel="About keeping 5-prime start gate open"
+              ariaLabel="About keeping the start site open"
               align="left"
-              content="Keeps the first 42 letters around the AUG start signal loose so ribosomes can attach and start reading (e.g., hEPO −6.5 vs. −17.3 kcal/mol in fold-only designs)."
+              content="Leaves the first 42 letters around the start signal loosely folded so cells can attach and begin making protein right away. Tight fold-only designs often knot this entrance shut."
             />
           </div>
 
@@ -229,12 +229,12 @@ export function CodonDesignerPanel({
                 checked={guardHp4}
                 onChange={(e) => setGuardHp4(e.target.checked)}
               />
-              <span>No repeats over 4 letters</span>
+              <span>Max 4 identical letters</span>
             </label>
             <InfoTooltip
               ariaLabel="About letter repeat limit"
               align="left"
-              content="Blocks runs of 5 or more identical letters (like AAAAA or CCCCC). This helps labs print clean DNA templates without slippage errors."
+              content="Blocks streaks of five or more identical letters in a row, like AAAAA or CCCCC. That prevents copying slips when labs synthesize the DNA template."
             />
           </div>
 
@@ -245,17 +245,17 @@ export function CodonDesignerPanel({
                 checked={guardUpa}
                 onChange={(e) => setGuardUpa(e.target.checked)}
               />
-              <span>Cut immune-triggering UpA pairs</span>
+              <span>Cut fragile U-A pairs</span>
             </label>
             <InfoTooltip
-              ariaLabel="About reducing UpA pairs"
+              ariaLabel="About reducing fragile U-A pairs"
               align="left"
-              content="Reduces fragile U-A letter pairs and extra uridine (U) bases. Those spots break faster in water and can trigger cell stress sensors."
+              content="Trims extra uridine (U) letters and fragile U–A pairs along the strand. Those spots break faster in water and can trigger cell stress alarms."
             />
           </div>
         </div>
 
-        {/* Compact Selected Design Summary (eliminates vertical void & shows active specs cleanly) */}
+        {/* Compact Selected Design Summary */}
         <div className="selected-design-summary" aria-label="Selected design summary">
           <div className="summary-stat">
             <span className="summary-stat-label">50°C gain (est.)</span>
@@ -264,11 +264,11 @@ export function CodonDesignerPanel({
             </span>
           </div>
           <div className="summary-stat">
-            <span className="summary-stat-label">Codon match (CAI)</span>
+            <span className="summary-stat-label">Codon speed</span>
             <span className="summary-stat-val mono">{selectedPt.cai.toFixed(3)}</span>
           </div>
           <div className="summary-stat">
-            <span className="summary-stat-label">5&apos; start gate</span>
+            <span className="summary-stat-label">Start site</span>
             <span className="summary-stat-val mono tone-cobalt">
               {selectedPt.dg5pInit.toFixed(1)} kcal/mol
             </span>
@@ -284,37 +284,37 @@ export function CodonDesignerPanel({
         <div className="designer-export-bar">
           <button type="button" className="secondary-btn" onClick={handleCopySequence}>
             {copiedSeq ? <CheckIcon /> : <ClipboardIcon />}
-            <span>{copiedSeq ? 'Copied mRNA' : 'Copy mRNA'}</span>
+            <span>{copiedSeq ? 'Copied' : 'Copy RNA'}</span>
           </button>
           <button type="button" className="primary-btn" onClick={handleDownloadFasta}>
-            Download FASTA
+            Download (.fa)
           </button>
         </div>
       </div>
 
-      {/* Right Panel: 2. Stability vs. reading speed frontier */}
-      <div className="plate frontier-plate">
+      {/* Right Panel: Stability vs. codon speed */}
+      <div className="plate tradeoff-plate">
         <div className="plate-header" style={{ marginBottom: 10 }}>
           <div className="plate-heading-stack">
             <div className="plate-title-with-tip">
-              <h3 className="plate-title">2. Stability vs. codon match</h3>
+              <h3 className="plate-title">Stability vs. codon speed</h3>
               <InfoTooltip
-                ariaLabel="About stability vs reading speed chart"
+                ariaLabel="About stability vs codon speed chart"
                 align="left"
-                content="Shows computer-modeled 50°C stability gain (vertical axis) against human codon match CAI (horizontal axis) across four non-pathogen proteins. All dots are computer designs that still need lab tests."
+                content="Compares modeled heat stability at 50°C (up) against how closely each design uses common human codons (right, up to 1.00). Each dot is a computer design for one of four benign test proteins and still needs lab testing."
               />
             </div>
           </div>
 
-          <div className="frontier-readout mono" aria-live="polite">
-            {inspected.targetName} · CAI {inspected.point.cai.toFixed(3)} ·{' '}
-            <span className="tone-pine">{inspected.point.relHalfLife50.toFixed(2)}× est.</span> · 5&apos;{' '}
-            {inspected.point.dg5pInit.toFixed(1)} kcal/mol · max {inspected.point.maxHomopolymer} nt
+          <div className="tradeoff-readout mono" aria-live="polite">
+            {inspected.targetName} · speed {inspected.point.cai.toFixed(3)} ·{' '}
+            <span className="tone-pine">{inspected.point.relHalfLife50.toFixed(2)}× est.</span> · start{' '}
+            {inspected.point.dg5pInit.toFixed(1)} · repeat {inspected.point.maxHomopolymer}
           </div>
         </div>
 
         {/* Desktop & Tablet 2×2 Comparison SVG */}
-        <div className="frontier-svg-wrap desktop-only-block">
+        <div className="tradeoff-svg-wrap desktop-only-block">
           <svg
             viewBox={`0 0 ${svgW} ${svgH}`}
             width="100%"
@@ -347,7 +347,7 @@ export function CodonDesignerPanel({
               fontWeight="500"
               fontFamily="Instrument Sans, sans-serif"
             >
-              Human codon match (CAI · farther right = more common human codons)
+              Human codon speed (farther right = more common human codons)
             </text>
 
             {PANEL_ORDER.map((tid, idx) => {
@@ -592,7 +592,7 @@ export function CodonDesignerPanel({
         </div>
 
         {/* Mobile Focused Single-Protein SVG (crisp, legible labels on 390px screens) */}
-        <div className="frontier-svg-wrap mobile-only-block">
+        <div className="tradeoff-svg-wrap mobile-only-block">
           <svg
             viewBox={`0 0 ${mW} ${mH}`}
             width="100%"
@@ -686,7 +686,7 @@ export function CodonDesignerPanel({
               fontSize="9.5"
               fontFamily="Instrument Sans, sans-serif"
             >
-              Human codon match (CAI)
+              Human codon speed
             </text>
 
             {mPareto.length > 1 && (
@@ -772,23 +772,23 @@ export function CodonDesignerPanel({
           </svg>
         </div>
 
-        {/* Compact frontier legend */}
-        <div className="frontier-legend" aria-label="Trade-off chart legend">
+        {/* Compact legend */}
+        <div className="tradeoff-legend" aria-label="Trade-off chart legend">
           <span className="legend-item">
             <span className="legend-dot" style={{ background: '#16735B' }} />
-            <span>ThermoRNA (safe repeats, open 5&apos;)</span>
+            <span>ThermoRNA</span>
           </span>
           <span className="legend-item">
             <span className="legend-diamond" />
-            <span>Fold-only (MFE)</span>
+            <span>Fold-only</span>
           </span>
           <span className="legend-item">
             <span className="legend-sq-outline" />
-            <span>Speed-only (CAI)</span>
+            <span>Speed-only</span>
           </span>
           <span className="legend-item">
             <span className="legend-tri" />
-            <span>Moderna ref</span>
+            <span>Reference</span>
           </span>
         </div>
       </div>

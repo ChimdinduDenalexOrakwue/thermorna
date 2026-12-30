@@ -36,7 +36,7 @@ const SEVEN_STATES = [
   { key: 'pInt', label: 'Internal loop', color: '#E07A5F' },
   { key: 'pBulge', label: 'Bulge', color: '#D99B52' },
   { key: 'pMl', label: 'Junction', color: '#9E6B43' },
-  { key: 'pExt', label: "Open 5' tail", color: '#2457C5' },
+  { key: 'pExt', label: 'Open end', color: '#2457C5' },
 ] as const;
 
 export function FullStrandUnfoldingMap({
@@ -251,7 +251,7 @@ export function FullStrandUnfoldingMap({
             <InfoTooltip
               ariaLabel="About base-by-base heat map"
               align="left"
-              content="Exact Turner-2004 folding at 24°C (room temp), 37°C (body temp), and 50°C (heat stress). The bottom track splits every base into its 7 exact loop or stem probabilities summing to 100%."
+              content="Shows how each letter unfolds from room temperature (24°C) to body heat (37°C) and heat stress (50°C). The bottom bar breaks each letter into its seven possible loop or stem shapes, always adding up to 100%."
             />
           </div>
         </div>

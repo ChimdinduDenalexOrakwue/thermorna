@@ -29,6 +29,7 @@ export function InfoTooltip({
 
   useLayoutEffect(() => {
     if (!open || !triggerRef.current || !popoverRef.current) return;
+    window.dispatchEvent(new CustomEvent('thermorna-tooltip-open', { detail: tipId }));
 
     const position = () => {
       const trigger = triggerRef.current;
@@ -90,10 +91,17 @@ export function InfoTooltip({
       window.removeEventListener('scroll', position, true);
       ro?.disconnect();
     };
-  }, [open, align, content, title]);
+  }, [open, align, content, title, tipId]);
 
   useEffect(() => {
     if (!open) return;
+    const handleOtherOpen = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== tipId) {
+        setPinned(false);
+        setHovered(false);
+        setFocused(false);
+      }
+    };
     const handleOutside = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node;
       const inWrap = wrapRef.current?.contains(target) ?? false;
@@ -111,15 +119,17 @@ export function InfoTooltip({
         setFocused(false);
       }
     };
+    window.addEventListener('thermorna-tooltip-open', handleOtherOpen);
     document.addEventListener('mousedown', handleOutside);
     document.addEventListener('touchstart', handleOutside, { passive: true });
     document.addEventListener('keydown', handleKey);
     return () => {
+      window.removeEventListener('thermorna-tooltip-open', handleOtherOpen);
       document.removeEventListener('mousedown', handleOutside);
       document.removeEventListener('touchstart', handleOutside);
       document.removeEventListener('keydown', handleKey);
     };
-  }, [open]);
+  }, [open, tipId]);
 
   const popover =
     open && typeof document !== 'undefined'

@@ -1,0 +1,7 @@
+rung,persist_sup_r,persist_sup_rho,persist_nluc_r,eternabench_mean_sp,ov107_mcrmse,ov130_mcrmse
+1_v3_archived_hybrid,0.7705,0.5922,0.6305,0.6747,0.24053,0.36807
+1_v3_archived_best_gbdt_W400,0.7839,0.618,0.6077,0.6747,0.24053,0.36807
+2_v4_cotx_only,0.7498,0.5513,0.6233,0.6515,0.25243,0.37546
+3_v4_rib_eq_only,0.7585,0.5272,0.5977,0.6992,0.2406,0.36597
+4_v4_full_ens3_neural,0.7733,0.5566,0.6303,0.71,0.23223,0.35682
+4_v4_full_consensus,0.7742,0.5602,0.6254,0.71,0.23223,0.35682

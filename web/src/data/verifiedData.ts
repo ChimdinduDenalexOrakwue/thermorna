@@ -3168,7 +3168,7 @@ export const THERAPEUTIC_PRESETS: TherapeuticPreset[] = [
     "flagshipLabel": "ThermoRNA-Pareto-UltraStable",
     "balancedLabel": "ThermoRNA-Pareto-Balanced",
     "highCaiLabel": "ThermoRNA-Pareto-HighCAI",
-    "modernaNote": "(1.64\u00d7 vs. ModernaRef)",
+    "modernaNote": "(1.64\u00d7 vs. Moderna ref)",
     "defaultFocusNt": 81,
     "flagshipSequence": "AUGGUCAGCAAGGGCGAAGAACUGUUCACAGGCGUGGUUCCCAUCCUCGUCGAGCUCGACGGGGAUGUGAACGGCCACAAGUUCUCCGUCUCCGGCGAGGGAGAGGGAGACGCUACCUACGGGAAGCUUACCCUGAAGUUCAUCUGCACGACCGGGAAGCUGCCUGUGCCGUGGCCCACGCUGGUCACGACGCUUACCUACGGUGUGCAGUGCUUCAGCCGGUACCCCGAUCACAUGAAGCAGCACGACUUCUUCAAGUCCGCCAUGCCUGAAGGAUAUGUUCAGGAGCGGACCAUAUUCUUCAAGGAUGACGGAAACUAUAAGACCCGCGCCGAGGUGAAGUUCGAGGGUGACACCCUCGUGAACCGGAUUGAGCUCAAGGGUAUUGACUUCAAGGAGGACGGCAAUAUCCUUGGGCACAAACUGGAGUACAACUACAACAGCCAUAAUGUGUACAUUAUGGCUGACAAGCAGAAGAACGGUAUUAAGGUGAAUUUCAAGAUUCGCCAUAAUAUCGAGGAUGGGAGUGUUCAGCUGGCGGACCACUACCAGCAGAACACUCCCAUCGGCGACGGACCGGUGCUGCUUCCCGACAACCACUACCUGUCCACUCAGAGCGCCCUGAGUAAGGACCCCAACGAGAAGCGCGAUCACAUGGUGCUUCUCGAGUUCGUGACUGCUGCCGGGAUUACGCUUGGGAUGGACGAGCUAUACAAGCGUAGUCGCGACAUCAGUCACGGAUUCCCGCCUGCCGUCGCCGCCCAGGACGACGGCACGCUGCCCAUGAGCUGCGCUCAGGAGAGCGGGAUGGACCGGCAUCCCGCUGCGUGCGCCAGCGCACGCAUCAACGUG",
     "caiSequence": "AUGGUGAGCAAGGGCGAGGAGCUGUUCACCGGCGUGGUGCCCAUCCUGGUGGAGCUGGACGGCGACGUGAACGGCCACAAGUUCAGCGUGAGCGGCGAGGGCGAGGGCGACGCCACCUACGGCAAGCUGACCCUGAAGUUCAUCUGCACCACCGGCAAGCUGCCCGUGCCCUGGCCCACCCUGGUGACCACCCUGACCUACGGCGUGCAGUGCUUCAGCCGGUACCCCGACCACAUGAAGCAGCACGACUUCUUCAAGAGCGCCAUGCCCGAGGGCUACGUGCAGGAGCGGACCAUCUUCUUCAAGGACGACGGCAACUACAAGACCCGGGCCGAGGUGAAGUUCGAGGGCGACACCCUGGUGAACCGGAUCGAGCUGAAGGGCAUCGACUUCAAGGAGGACGGCAACAUCCUGGGCCACAAGCUGGAGUACAACUACAACAGCCACAACGUGUACAUCAUGGCCGACAAGCAGAAGAACGGCAUCAAGGUGAACUUCAAGAUCCGGCACAACAUCGAGGACGGCAGCGUGCAGCUGGCCGACCACUACCAGCAGAACACCCCCAUCGGCGACGGCCCCGUGCUGCUGCCCGACAACCACUACCUGAGCACCCAGAGCGCCCUGAGCAAGGACCCCAACGAGAAGCGGGACCACAUGGUGCUGCUGGAGUUCGUGACCGCCGCCGGCAUCACCCUGGGCAUGGACGAGCUGUACAAGCGGAGCCGGGACAUCAGCCACGGCUUCCCCCCCGCCGUGGCCGCCCAGGACGACGGCACCCUGCCCAUGAGCUGCGCCCAGGAGAGCGGCAUGGACCGGCACCCCGCCGCCUGCGCCAGCGCCCGGAUCAACGUG",
@@ -12477,71 +12477,71 @@ export const PRESET_BY_ID: Record<TargetId, TherapeuticPreset> = THERAPEUTIC_PRE
 
 export const GLOSSARY_ITEMS: GlossaryItem[] = [
   {
-    term: 'Loose loops (AUP)',
+    term: 'Open loops (unpaired chance)',
     definition:
-      'The average chance a base sits unpaired along an mRNA strand. Loose single-stranded bases bend freely, making it easy for water and magnesium ions to snap the strand.',
+      'The average chance that a letter sits unpaired along an mRNA strand. Loose single-stranded letters bend easily, letting water and magnesium ions snap the strand.',
   },
   {
     term: 'Paired stems',
     definition:
-      'Sections where RNA letters lock together like ladder rungs, especially strong G–C pairs. Paired stems hold the strand stiff so water breaks it much more slowly than in loose loops.',
+      'Sections where RNA letters lock together like ladder rungs, especially strong G–C pairs. Paired stems hold the strand stiff so water breaks it much more slowly.',
   },
   {
-    term: "5' start gate (AUG window)",
+    term: 'Start site (front AUG window)',
     definition:
-      'The first ~30 to 45 letters around the AUG start signal. Keeping this spot loosely folded makes it easy for ribosomes to grab the mRNA and begin building protein.',
+      'The first 30 to 45 letters around the AUG start signal. Keeping this entrance loosely folded makes it easy for cell machinery to grab the mRNA and start building protein.',
   },
   {
-    term: 'Matching codon swaps (Pareto frontier)',
+    term: 'Matching codon swaps',
     definition:
-      'Cells read mRNA in three-letter codons, and most amino acids have several valid codons. Swapping matching codons trades off modeled heat resistance against cell reading speed without changing the protein.',
+      'Cells read mRNA in three-letter codes (codons), and most amino acids have several matching options. Swapping those codes lets you trade off heat stability against reading speed without changing the protein.',
   },
   {
-    term: '7-state fold shapes',
+    term: 'Seven fold shapes',
     definition:
-      'At each base, ThermoRNA finds the exact chance it sits in a deep stem, stem edge, hairpin loop, internal loop, bulge, junction, or open end. Those seven chances always add up to 100%.',
+      'At every letter, ThermoRNA computes the exact chance it sits in a deep stem, stem edge, hairpin loop, internal loop, bulge, branch junction, or open end. Those seven chances always add up to 100%.',
   },
   {
-    term: 'Letter repeat limit (homopolymer ≤ 4)',
+    term: 'Letter repeat limit (4 or fewer)',
     definition:
-      'Keeps runs of the same letter, like AAAA or CCCC, to four in a row or fewer. Longer repeats cause copying slips when labs print DNA templates and mRNA.',
+      'Keeps streaks of one repeated letter, like AAAA or CCCC, to four in a row or fewer. Longer streaks cause copying slips when labs make the DNA template.',
   },
   {
-    term: 'Human codon match (CAI) & MFE',
+    term: 'Human codon speed & tightest fold',
     definition:
-      'CAI scores how closely an mRNA uses the codons human cells read fastest, up to 1.00. MFE is the single tightest fold, but chasing MFE alone often knots the 5′ start gate shut.',
+      'Codon speed (CAI, up to 1.00) tracks how closely an mRNA uses the codes human cells read fastest. Chasing the single tightest fold (MFE) alone often knots the front start site shut.',
   },
 ];
 
 export const TECHNICAL_DETAILS: GlossaryItem[] = [
   {
-    term: 'Exact Rust Turner-2004 engine',
+    term: 'Memory-safe Rust folding engine',
     definition:
-      'Our pure-Rust engine uses zero unsafe code and matches ViennaRNA 2.8.0 across 24°C, 37°C, and 50°C (r = 0.9998 at 37°C). All 7 shape chances sum to 1.0 within 1.42 × 10⁻¹⁴, and a 4,440-base CFTR strand folds in 2.64 seconds with banded span W = 150.',
+      'Our pure-Rust engine implements standard Turner-2004 RNA folding rules and matches ViennaRNA 2.8.0 across 24°C, 37°C, and 50°C (0.9998 correlation at 37°C). All seven loop-and-stem chances add up to 100% within 14 decimal places, and a 4,440-letter CFTR strand folds in 2.6 seconds.',
   },
   {
-    term: 'Strict zero-leakage test splits',
+    term: 'Zero-overlap RNA test splits',
     definition:
-      'On OpenVaccine-107, models train on 1,112 RNAs (89 clusters), tune on 239 RNAs (90 clusters), and test on 238 held-out RNAs (89 clusters) with max identity 0.4861 and zero shared 18-base stretches. We also test on 1,172 longer 130-nt RNAs and guard against a duplicated column bug found in raw Round-1 JSON exports.',
+      'On the OpenVaccine lab set, models train on 1,112 RNAs, tune on 239, and test on 238 held-out RNAs with no shared 18-letter stretches and under 49% match. We also test 1,172 longer 130-letter RNAs and fix a duplicate-column bug in raw public exports.',
   },
   {
-    term: 'What drives accuracy (size-matched checks)',
+    term: 'What drives the accuracy gain',
     definition:
-      'At both 1.03M and 1.39M parameters, 37°C 7-state loop physics plus base-pair graphs cut unseen error by ~28% over sequence-only AI (p = 4e-4). Adding 24°C and 50°C neural channels shows no clear MCRMSE gap over 37°C alone (p = 0.070–0.941), though multi-temperature math powers melting maps and 50°C codon design.',
+      'Across same-size models (1.03M and 1.39M weights), 37°C folding physics and base-pair maps cut unseen error by 28% over sequence-only AI. Adding 24°C and 50°C inputs does not lower that error further. Instead, multi-heat physics powers our melting maps and 50°C codon design.',
   },
   {
-    term: 'Zero-shot lab tests (PERSIST-seq & Ribonanza)',
+    term: 'Unseen full-length mRNA & folding checks',
     definition:
-      'Without retraining, ThermoRNA Ridge (r = 0.7739, ρ = 0.6046) and Hybrid 50°C (r = 0.7652, ρ = 0.5978) track 193 full-length PERSIST-seq mRNAs, with overlapping Pearson CIs vs. Nullrecurrent (0.7596) and significant rank gains (p = 0.040, 0.036). On 209 mRNAs, looser 5′-AUG starts track higher ribosome load (ρ = +0.1592). On 1,000 unseen Ribonanza RNAs, Hybrid leads 2A3_MaP (0.4376) and training-free Rust 37°C leads DMS_MaP (0.5907).',
+      'With zero retraining, ThermoRNA tracks lab breakdown across 193 full-length mRNAs from the PERSIST-seq study (0.77 linear match, 0.60 rank match). It leads on rank order and overlaps the top winner on linear match. Across 209 mRNAs, open starts track higher protein output, and on 1,000 unseen Ribonanza RNAs, ThermoRNA leads both lab probing checks.',
   },
   {
-    term: 'Five non-pathogen proteins (51 designs)',
+    term: 'Five benign test proteins',
     definition:
-      'We design only benign human and reporter proteins: hEPO (579 nt), eGFP (852 nt), Human Factor IX (hFIX, 1,383 nt, 1.16× modeled 50°C gain), Firefly Luciferase (1,650 nt), and Human CFTR (4,440 nt). All 51 comparison designs keep 100% identical amino acids. All 25 ThermoRNA Pareto designs meet the strict ≤4-letter repeat limit, while 18 of the 51 total comparison designs (from unconstrained baselines) exceed it.',
+      'All codon designs use safe human or reporter proteins: hEPO (579 nt), eGFP (852 nt), Factor IX (1,383 nt, 1.16× modeled gain), Firefly Luciferase (1,650 nt), and CFTR (4,440 nt). Every design builds the exact same protein. All 25 ThermoRNA designs keep letter repeats to 4 or fewer.',
   },
   {
-    term: 'Study limits (not lab shelf-life proof)',
+    term: 'Study limits (not proven shelf life)',
     definition:
-      'Every stability fold ratio here is a computer physics estimate, not proven freezer-free shelf life. Under a single external pipeline (ViennaRNA 2.8.0 37°C MFE + DegScore 2.1), modeled half-life gains are 1.01×–1.10× across the five proteins (1.24× eGFP vs. ModernaRef). Folding math uses unmodified RNA bases (A, C, G, U), not N¹-methylpseudouridine (m¹Ψ) or lipid nanoparticles, and banded span W = 150–200 skips rare long-range pairs.',
+      'Every stability ratio here is a computer physics estimate, not proven freezer-free shelf life. Checked under an independent folding tool (ViennaRNA 37°C + DegScore), modeled gains are a modest 1.01× to 1.10× across the five proteins (1.24× on eGFP vs. a Moderna reference). The math uses standard RNA bases (A, C, G, U) rather than chemically modified vaccine bases or lipid shells, and focuses on local pairing within 150 to 200 letters.',
   },
 ];

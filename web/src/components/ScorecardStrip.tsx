@@ -38,11 +38,11 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
       {/* 1. Loose loops */}
       <div className="scorecard-card">
         <div className="scorecard-label-row">
-          <span className="scorecard-label">Unpaired (37°C)</span>
+          <span className="scorecard-label">Open loops (37°C)</span>
           <InfoTooltip
-            ariaLabel="About loose loops at 37 degrees"
+            ariaLabel="About open loops at 37 degrees"
             align="left"
-            content="Average chance a base sits unpaired at 37°C (AUP). Fewer loose letters mean fewer weak spots where water can snap the RNA strand."
+            content="Average chance that a letter sits unpaired at body temperature (37°C). Lower numbers mean fewer loose spots where water can snap the mRNA strand."
           />
         </div>
         <div className="scorecard-bottom">
@@ -79,8 +79,8 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
             align="left"
             content={
               isCustom
-                ? `Computer-modeled stability estimate at 50°C compared with typical loose mRNA. This is a physics estimate, not a lab shelf-life test. At 50°C, ${retained50Pct}% of bases stay paired (${aup50Pct.toFixed(1)}% loose).`
-                : `Computer-modeled stability gain at 50°C compared with standard human-codon mRNA (CAI-Optimal). This is a physics estimate, not a lab shelf-life test. At 50°C, ${retained50Pct}% of bases stay paired (${aup50Pct.toFixed(1)}% loose).`
+                ? `Computer estimate of how well this strand resists heat at 50°C compared with typical loose mRNA. At 50°C, ${retained50Pct}% of its letters stay paired in stems. This is a physics estimate, not a lab shelf-life test.`
+                : `Computer estimate of how much longer this design resists breaking at 50°C compared with standard human-codon mRNA. At 50°C, ${retained50Pct}% of its letters stay paired. This is a physics estimate, not a lab shelf-life test.`
             }
           />
         </div>
@@ -89,7 +89,7 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
             <span className={`scorecard-val mono ${shelfLife50x >= 1.1 ? 'tone-pine' : 'tone-ink'}`}>
               {shelfLife50x.toFixed(2)}×
             </span>
-            <span className="scorecard-delta">modeled</span>
+            <span className="scorecard-delta">est.</span>
           </div>
           <div className="scorecard-track" aria-hidden="true">
             <div
@@ -103,14 +103,14 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
       {/* 3. 5' start gate */}
       <div className="scorecard-card">
         <div className="scorecard-label-row">
-          <span className="scorecard-label">5&apos; start</span>
+          <span className="scorecard-label">Start site</span>
           <InfoTooltip
-            ariaLabel="About 5-prime start gate"
+            ariaLabel="About the mRNA start site"
             align="right"
             content={
               baselineDg5pInit !== null
-                ? `Folding energy of the first 42 bases around the AUG start signal (${dg5pInit.toFixed(1)} vs. ${baselineDg5pInit.toFixed(1)} kcal/mol in standard mRNA). Keeping this loose lets ribosomes latch on easily.`
-                : `Folding energy of the first 42 bases around the AUG start signal (${dg5pInit.toFixed(1)} kcal/mol). Values warmer than −10.5 kcal/mol keep the start site open for ribosomes.`
+                ? `Measures how tightly the first 42 letters fold around the start signal (${dg5pInit.toFixed(1)} vs. ${baselineDg5pInit.toFixed(1)} kcal/mol in standard mRNA). Keeping this front end loose lets cells attach and start building protein easily.`
+                : `Measures how tightly the first 42 letters fold around the start signal (${dg5pInit.toFixed(1)} kcal/mol). Values above −10.5 kcal/mol keep the front end open so cells can read it smoothly.`
             }
           />
         </div>
@@ -119,7 +119,7 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
             <span className={`scorecard-val ${startGateOpen ? 'tone-cobalt' : 'tone-terracotta'}`}>
               {startGateOpen ? 'Open' : 'Tight'}
             </span>
-            <span className="scorecard-delta mono">{dg5pInit.toFixed(1)} kcal/mol</span>
+            <span className="scorecard-delta mono">{dg5pInit.toFixed(1)}</span>
           </div>
           <div className="scorecard-track" aria-hidden="true">
             <div
@@ -139,8 +139,8 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
             align="right"
             content={
               baselineMaxHomopolymer !== null
-                ? `Longest streak of the same letter in a row (homopolymer). Staying at 4 or fewer avoids DNA printing mistakes. Standard mRNA had a ${baselineMaxHomopolymer}-letter streak.`
-                : `Longest streak of the same letter in a row (homopolymer). Staying at 4 or fewer avoids DNA printing mistakes. Your sequence has a max streak of ${maxHomopolymer} letters.`
+                ? `Tracks the longest streak of one repeated letter, like AAAA or CCCC. Keeping streaks to 4 or fewer avoids copying errors when labs make the DNA template, down from ${baselineMaxHomopolymer} in standard mRNA.`
+                : `Tracks the longest streak of one repeated letter, like AAAA or CCCC. Keeping streaks to 4 or fewer avoids copying errors when labs print the DNA template; your strand's longest streak is ${maxHomopolymer}.`
             }
           />
         </div>
@@ -149,7 +149,7 @@ export function ScorecardStrip({ metrics }: { metrics: ScorecardMetrics }) {
             <span className={`scorecard-val ${hpPass ? 'tone-pine' : 'tone-terracotta'}`}>
               {hpPass ? 'Pass' : 'Flag'}
             </span>
-            <span className="scorecard-delta mono">max {maxHomopolymer} nt</span>
+            <span className="scorecard-delta mono">≤ {maxHomopolymer}</span>
           </div>
           <div className="hp-blocks" aria-hidden="true">
             {[0, 1, 2, 3].map((idx) => (

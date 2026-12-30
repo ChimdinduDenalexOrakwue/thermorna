@@ -119,13 +119,13 @@ function renderHairpinStem(
         fill={exposedCap ? '#C84B31' : '#16735B'}
       />
 
-      {/* Reinforced 50°C intact badge + deflected droplet */}
+      {/* Reinforced 50°C intact badge */}
       {showIntactBadge && (
         <g>
           <rect
-            x={Math.min(1096, cx + halfW + 10)}
+            x={Math.min(1126, cx + halfW + 10)}
             y={Math.max(36, topY + 2)}
-            width="74"
+            width="44"
             height="18"
             rx="2"
             fill="#EBF6F2"
@@ -133,7 +133,7 @@ function renderHairpinStem(
             strokeWidth="0.95"
           />
           <text
-            x={Math.min(1096, cx + halfW + 10) + 37}
+            x={Math.min(1126, cx + halfW + 10) + 22}
             y={Math.max(36, topY + 2) + 12.2}
             textAnchor="middle"
             fill="#16735B"
@@ -141,7 +141,7 @@ function renderHairpinStem(
             fontWeight="600"
             fontFamily="IBM Plex Mono, monospace"
           >
-            50°C intact
+            50°C
           </text>
         </g>
       )}
@@ -379,8 +379,8 @@ export function FoldingProtectionPlate({
 
   const tooltipCopy =
     baselineAup37Pct !== null
-      ? `First ${n} letters folded with exact Turner-2004 math at 37°C and 50°C. Bars show each letter's chance of staying unpaired compared with standard CAI-Optimal mRNA (${baselineAup37Pct.toFixed(1)}% down to ${aup37Pct.toFixed(1)}%).`
-      : `First ${n} letters folded live in your browser using Turner-2004 math across 24°C, 37°C, and 50°C (average loose-loop rate ${aup37Pct.toFixed(1)}%).`;
+      ? `Shows how the first ${n} letters fold at body heat (37°C) and high heat (50°C). Each bar gives the chance that a letter stays unpaired and exposed, dropping average open loops from ${baselineAup37Pct.toFixed(1)}% in standard mRNA down to ${aup37Pct.toFixed(1)}%. Click any bar to inspect that spot.`
+      : `Shows how your first ${n} letters fold live in your browser across 24°C, 37°C, and 50°C, with an average of ${aup37Pct.toFixed(1)}% open loops at body temperature. Click any bar to inspect that letter.`;
 
   const ticks = [1, 30, 60, 90, n].filter((v, idx, arr) => v <= n && arr.indexOf(v) === idx);
 
@@ -435,7 +435,7 @@ export function FoldingProtectionPlate({
         <div className="plate-legend" aria-label="Map legend">
           <span className="legend-item">
             <span className="legend-sq" style={{ background: '#2457C5' }} />
-            <span>5&apos; start</span>
+            <span>Start</span>
           </span>
           <span className="legend-item">
             <span className="legend-sq" style={{ background: '#16735B' }} />
@@ -448,7 +448,7 @@ export function FoldingProtectionPlate({
           {caiSmooth && (
             <span className="legend-item">
               <span className="legend-dashed" />
-              <span>CAI baseline</span>
+              <span>Standard</span>
             </span>
           )}
         </div>
@@ -553,7 +553,7 @@ export function FoldingProtectionPlate({
             fontWeight="600"
             fontFamily="IBM Plex Mono, monospace"
           >
-            5&apos; AUG
+            Start
           </text>
 
           {/* Architectural 2D RNA stem-loop, bulge & clover domains */}
@@ -601,7 +601,7 @@ export function FoldingProtectionPlate({
                   fontWeight="600"
                   fontFamily="IBM Plex Mono, monospace"
                 >
-                  nt {activeNt} · {activeBase} · {isExposedActive ? `${Math.round(activeProb37 * 100)}% unpaired` : 'shielded'}
+                  #{activeNt} {activeBase} · {isExposedActive ? `${Math.round(activeProb37 * 100)}% open` : 'paired'}
                 </text>
               </g>
             );
@@ -706,7 +706,7 @@ export function FoldingProtectionPlate({
             fontWeight="600"
             fontFamily="IBM Plex Mono, monospace"
           >
-            5&apos; AUG
+            Start
           </text>
 
           {/* All stems & clover arms shown cleanly on mobile */}
