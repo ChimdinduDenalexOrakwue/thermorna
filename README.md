@@ -38,7 +38,7 @@ Sequence-only deep learning hits a different wall. Public RNA break datasets hav
 
 ThermoRNA pairs a fast Rust physics core with machine learning and a safe codon designer.
 
-1. **Pure-Rust Folding Engine (`thermorna_rs`, zero `unsafe` code):** Most tools guess shapes by random sampling. Our engine finds the exact chance each base sits in **7 fold shapes** (deep stem, stem edge, hairpin loop, internal loop, bulge, junction, or open end) at `24°C`, `37°C`, and `50°C`. Those 7 chances sum to `1.0` within `1.42 × 10⁻¹⁴`, matching `ViennaRNA 2.8.0` (`r = 0.9998` at `37°C`) while running `24–29%` faster on 1 thread. Banded folding handles full-length `4,440`-base Human CFTR in `2.64 s`.
+1. **Pure-Rust Folding Engine (`thermorna_rs`, zero `unsafe` code):** Most tools guess shapes by random sampling. Our engine finds the exact chance each base sits in **7 fold shapes** (deep stem, stem edge, hairpin loop, internal loop, bulge, junction, or open end) at `24°C`, `37°C`, and `50°C`. Those 7 chances sum to `1.0` within `1.42 × 10⁻¹⁴`, matching `ViennaRNA 2.8.0` (`r = 0.9998` at `37°C`; worst-case max diffs `0.70` MFE / `0.48` dG_ens kcal/mol). Single-thread Rust runs `24–29%` faster than cold-start ViennaRNA Python-wrapper wall time (which includes SWIG `fc.bpp()` tuple-to-NumPy overhead, not a pure C benchmark). Banded folding handles full-length `4,440`-base Human CFTR in `2.64 s`.
 2. **Physics-Guided Models (`v3` & `v4` Ribonanza + Co-Tx):** We feed exact 7-state loop chances and base-pair graphs into linear `Ridge`, `HistGBDT`, and graph neural nets. In **v4** ([`v4_ribonanza_cotx/README.md`](v4_ribonanza_cotx/README.md)), we pretrain a 3.85M graph model on `60,000` overlap-purged **Ribonanza** RNAs and add `5'→3'` co-transcriptional folding features.
 3. **Non-Pathogen Codon Designer (`ThermoRNA-Pareto`):** Searches matching codons that build the exact same protein. It builds strong `G–C` paired stems along the body and keeps the `5'-AUG` start gate open (backed by lab ribosome data, `n = 209`, `ρ = +0.1592`). It also cuts `UpA` pairs and caps repeat letters at `≤ 4` in a row.
 
@@ -139,14 +139,15 @@ python verify_thermorna.py
 <details>
 <summary><strong>1. Rust Turner-2004 Parity vs. ViennaRNA 2.8.0 &amp; Full-Length Speed</strong></summary>
 
-Checked across `100` real `OpenVaccine` `107`-nt RNAs (`dangles=2`, [`results/vienna_parity_benchmark.json`](results/vienna_parity_benchmark.json)):
+Checked across `100` real `OpenVaccine` `107`-nt RNAs (`dangles=2`, [`results/vienna_parity_benchmark.json`](results/vienna_parity_benchmark.json)). Timing compares single-thread Rust against **cold-start ViennaRNA 2.8.0 Python-wrapper wall time** (which includes SWIG `fc.bpp()` `108×108` tuple-to-NumPy conversion inside the loop, not pure C speed):
 
-| Temperature | `eval_structure` MAE (kcal/mol) | `dG_ens` MAE (kcal/mol) | `p_unpaired` MAE | `p_unpaired` Pearson $r$ | `BPP` Matrix Pearson $r$ | Max 7-State Sum Error | ViennaRNA 1T (100 seqs) | **ThermoRNA Rust 1T** |
+| Temperature | `eval_structure` MAE (kcal/mol) | `dG_ens` MAE (kcal/mol) | `p_unpaired` MAE | `p_unpaired` Pearson $r$ | `BPP` Matrix Pearson $r$ | Max 7-State Sum Error | ViennaRNA Py-Wrap 1T (100 seqs) | **ThermoRNA Rust 1T** |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `24°C` | `0.11841` | `0.00963` | `0.000680` | `0.999733` | `0.999670` | `1.38e-14` | `1.6992 s` | **`1.2999 s`** |
 | `37°C` | `0.00300` | `0.00726` | `0.000752` | `0.999799` | `0.999729` | `1.38e-14` | `1.6531 s` | **`1.1660 s`** |
 | `50°C` | `0.10210` | `0.00527` | `0.000849` | `0.999853` | `0.999739` | `1.42e-14` | `1.5962 s` | **`1.1799 s`** |
 
+- **Worst-case parity diffs:** Across all `100` RNAs, worst-case maximum diffs vs. `ViennaRNA 2.8.0` are **`0.70 kcal/mol`** for MFE and **`0.48 kcal/mol`** for ensemble `dG_ens`.
 - **7-state probability sum error:** `≤ 1.42 × 10⁻¹⁴` across all `10,700` positions.
 - **4-thread batch speed (`24°C + 37°C + 50°C`):** `0.8871 s` for `100 × 107`-nt RNAs (`338.2` exact partition functions per second).
 - **Full-length banded speed (zero float64 overflow):** `1,098`-nt mRNA (`W = 200`) runs in `813.15 ms`; `4,440`-nt Human CFTR (`W = 150`) runs in `2.64 s`.
@@ -194,7 +195,7 @@ All stability ratios below are **modeled estimates** (`100%` identical amino aci
 | **Human CFTR** (`4,440 nt`, `91.5 s`) | `CAI-Optimal` | `1.00×` | `1.00×` | `1.00×` | `1.000` | `-12.47` | `15.3% / 40` | `6` |
 | | **`ThermoRNA-Pareto-ColdChain`** | **`1.12×`** | **`1.11×`** | **`1.02×`** | `0.827` | **`-3.23`** | `22.1% / 127` | **`4`** |
 
-![Therapeutic Pareto Frontiers](results/figures/fig3_therapeutic_pareto_frontiers.png)
+![Therapeutic Pareto Curves](results/figures/fig3_therapeutic_pareto_frontiers.png)
 
 </details>
 
