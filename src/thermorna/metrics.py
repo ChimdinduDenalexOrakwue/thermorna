@@ -27,9 +27,11 @@ def bootstrap_sequence_metrics(
     Bootstrap resamples entire RNA sequences (axis 0) to account for intra-sequence
     nucleotide correlation — avoiding artificially narrow nucleotide-level CIs.
     """
-    assert y_true.shape == y_pred.shape
+    if y_true.shape != y_pred.shape:
+        raise AssertionError(f"Shape mismatch: y_true={y_true.shape} vs y_pred={y_pred.shape}")
     n_seq, seq_len, n_targets = y_true.shape
-    assert len(target_names) == n_targets
+    if len(target_names) != n_targets:
+        raise AssertionError(f"Expected {n_targets} target_names, got {len(target_names)}")
 
     # Point estimates
     mcrmse_pt, col_rmse_pt = mcrmse_from_arrays(y_true, y_pred)

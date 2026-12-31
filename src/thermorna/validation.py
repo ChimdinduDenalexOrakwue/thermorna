@@ -6,8 +6,10 @@ bypassed under ``python -O`` / ``python -OB``.
 
 from __future__ import annotations
 
+import hashlib
 import math
-from typing import Any, Dict, List, Optional, Tuple
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 EXPECTED_N_BOOT = 5000
 DELTA_CONSISTENCY_TOL = 1e-4
@@ -392,3 +394,166 @@ def validate_cross_dataset_zero_shot(cross_json: Any) -> Tuple[bool, List[str], 
                 errors.append(f"Ribonanza DMS Rust-37C mean_spearman={val:.4f} <= 0.55")
 
     return len(errors) == 0, errors, summary
+
+
+# Canonical SHA-256 digests (file bytes + sorted parameter tensors) for the 3-seed ensembles.
+CANONICAL_CHECKPOINT_DIGESTS: Dict[str, Dict[int, Dict[str, str]]] = {
+    "v3_factorized": {
+        42: {
+            "file_sha256": "f6a2822364a2059bd5d8e8b8d1207a2e4860da080880a4cc3af03f6fbae4db71",
+            "tensor_sha256": "28461f54e49b647d1a47f87325e185edd35c0cfc3fa1a9c03d7c726cdb814548",
+        },
+        43: {
+            "file_sha256": "6c3f7e10d13b335a38983e893a3a536113e96002f2058da6381a63105bdfeb45",
+            "tensor_sha256": "5261f88e72bb163ab76236068cbdbe0624ad1e65b8dcea1a296cb5283ebeeb83",
+        },
+        44: {
+            "file_sha256": "36553f403f5f562ba9ea311c778915e0c882899e6344c51edf2508d68a65298f",
+            "tensor_sha256": "5c464842990e2e1052bacf0734928e7f0b805b0ee2e2bb8ae336aea0c3b5ae24",
+        },
+    },
+    "v2_hybrid": {
+        42: {
+            "file_sha256": "fedd1a98624d5a1860a0480bbc48876182af3cc51cb9b77d522540bf83256c59",
+            "tensor_sha256": "4ca6493e4f2027473904327e0ec0edf1f601ade1f63f744106da4bad74ff50e6",
+        },
+        43: {
+            "file_sha256": "934369c85f493b36a12878825130d486e14f96339f71db72fa9e0bc7a1013b22",
+            "tensor_sha256": "d406b03deb1473609367c184607c46211122f62f6636559196543751d2da2ba4",
+        },
+        44: {
+            "file_sha256": "d4f8d018af9be58aad42c90ce027cb8db30c96cbed63199e57b1d006177b07af",
+            "tensor_sha256": "5a1fb1cf270681a47234fd13f151b64c169beabeedd0db50ab0927a031148986",
+        },
+    },
+}
+
+
+def _sha256_path(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def compute_state_dict_sha256(state_dict: Any) -> str:
+    """Compute a deterministic SHA-256 digest over a checkpoint's sorted parameter tensors."""
+    if not isinstance(state_dict, dict) or len(state_dict) == 0:
+        raise ValueError("Checkpoint state_dict must be a non-empty dictionary of tensors")
+    h = hashlib.sha256()
+    for key in sorted(state_dict.keys()):
+        tensor = state_dict[key]
+        if hasattr(tensor, "detach"):
+            tensor = tensor.detach()
+        if hasattr(tensor, "cpu"):
+            tensor = tensor.cpu()
+        if hasattr(tensor, "contiguous"):
+            tensor = tensor.contiguous()
+        if not hasattr(tensor, "numpy"):
+            raise ValueError(f"Checkpoint state_dict entry {key!r} is not a tensor")
+        arr = tensor.numpy()
+        h.update(str(key).encode("utf-8"))
+        h.update(str(tensor.dtype).encode("utf-8"))
+        h.update(str(tuple(tensor.shape)).encode("utf-8"))
+        h.update(arr.tobytes())
+    return h.hexdigest()
+
+
+def verify_ensemble_checkpoint_identity(
+    loaded_records: Sequence[Tuple[int, Path, Dict[str, Any]]],
+    *,
+    family: str,
+    verify_canonical: bool = True,
+) -> Dict[int, Dict[str, str]]:
+    """Enforce real per-seed checkpoint identity across a loaded multi-seed ensemble.
+
+    Checks (all raising ValueError on violation — zero assert statements):
+      1. Optional embedded checkpoint ``seed`` metadata matches the expected seed.
+      2. Deterministic sorted-tensor SHA-256 and file SHA-256 are pairwise distinct across
+         all loaded models (rejects copying seed-42 weights under a seed-43 filename, even if
+         re-serialized with different metadata).
+      3. Cross-seed canonical mislabeling guard: a checkpoint whose file or tensor digest
+         belongs to a different canonical seed is always rejected (even when verify_canonical=False).
+      4. When ``verify_canonical=True``, every canonical seed in (42, 43, 44) must match its
+         exact canonical file SHA-256 and sorted-tensor SHA-256.
+    """
+    if not loaded_records:
+        raise ValueError(f"Empty checkpoint record list for {family}")
+    canonical_map = CANONICAL_CHECKPOINT_DIGESTS.get(family, {})
+    tensor_to_canonical_seed = {meta["tensor_sha256"]: s for s, meta in canonical_map.items()}
+    file_to_canonical_seed = {meta["file_sha256"]: s for s, meta in canonical_map.items()}
+
+    seen_tensors: Dict[str, Tuple[int, str]] = {}
+    seen_files: Dict[str, Tuple[int, str]] = {}
+    digests_by_seed: Dict[int, Dict[str, str]] = {}
+
+    for expected_seed, ckpt_path, ckpt_dict in loaded_records:
+        if not isinstance(ckpt_dict, dict) or "state_dict" not in ckpt_dict:
+            raise ValueError(f"{family} checkpoint {ckpt_path.name} is missing state_dict")
+        if "seed" in ckpt_dict and ckpt_dict["seed"] is not None:
+            meta_seed = ckpt_dict["seed"]
+            if not is_exact_int(meta_seed) or int(meta_seed) != int(expected_seed):
+                raise ValueError(
+                    f"{family} checkpoint {ckpt_path.name}: embedded metadata seed={meta_seed!r} "
+                    f"does not match expected seed {expected_seed}"
+                )
+
+        file_sha = _sha256_path(ckpt_path)
+        tensor_sha = compute_state_dict_sha256(ckpt_dict["state_dict"])
+
+        if tensor_sha in seen_tensors:
+            prev_seed, prev_name = seen_tensors[tensor_sha]
+            raise ValueError(
+                f"Duplicate parameter tensors detected in {family} ensemble: "
+                f"seed {expected_seed} ({ckpt_path.name}) has identical state_dict SHA-256 "
+                f"{tensor_sha[:16]}... to seed {prev_seed} ({prev_name})"
+            )
+        if file_sha in seen_files:
+            prev_seed, prev_name = seen_files[file_sha]
+            raise ValueError(
+                f"Duplicate checkpoint file bytes detected in {family} ensemble: "
+                f"seed {expected_seed} ({ckpt_path.name}) has identical file SHA-256 "
+                f"{file_sha[:16]}... to seed {prev_seed} ({prev_name})"
+            )
+
+        # Reject loading a canonical seed's weights/file under the wrong seed slot
+        if tensor_sha in tensor_to_canonical_seed and tensor_to_canonical_seed[tensor_sha] != int(expected_seed):
+            actual_seed = tensor_to_canonical_seed[tensor_sha]
+            raise ValueError(
+                f"Mislabeled {family} checkpoint {ckpt_path.name}: expected seed {expected_seed}, "
+                f"but parameter tensor SHA-256 {tensor_sha[:16]}... belongs to canonical seed {actual_seed}"
+            )
+        if file_sha in file_to_canonical_seed and file_to_canonical_seed[file_sha] != int(expected_seed):
+            actual_seed = file_to_canonical_seed[file_sha]
+            raise ValueError(
+                f"Mislabeled {family} checkpoint {ckpt_path.name}: expected seed {expected_seed}, "
+                f"but file SHA-256 {file_sha[:16]}... belongs to canonical seed {actual_seed}"
+            )
+
+        if verify_canonical and int(expected_seed) in canonical_map:
+            exp_meta = canonical_map[int(expected_seed)]
+            if tensor_sha != exp_meta["tensor_sha256"]:
+                raise ValueError(
+                    f"Canonical parameter tensor SHA-256 mismatch for {family} seed {expected_seed} "
+                    f"({ckpt_path.name}): expected {exp_meta['tensor_sha256'][:16]}..., got {tensor_sha[:16]}..."
+                )
+            if file_sha != exp_meta["file_sha256"]:
+                raise ValueError(
+                    f"Canonical file SHA-256 mismatch for {family} seed {expected_seed} "
+                    f"({ckpt_path.name}): expected {exp_meta['file_sha256'][:16]}..., got {file_sha[:16]}..."
+                )
+
+        seen_tensors[tensor_sha] = (int(expected_seed), ckpt_path.name)
+        seen_files[file_sha] = (int(expected_seed), ckpt_path.name)
+        digests_by_seed[int(expected_seed)] = {
+            "file_sha256": file_sha,
+            "tensor_sha256": tensor_sha,
+        }
+
+    if len(seen_tensors) != len(loaded_records):
+        raise ValueError(
+            f"Expected {len(loaded_records)} pairwise distinct parameter tensor digests for {family}, "
+            f"got {len(seen_tensors)}"
+        )
+    return digests_by_seed

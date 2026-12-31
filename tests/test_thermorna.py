@@ -157,8 +157,10 @@ def test_thermal_melting_monotonicity() -> None:
 def test_long_mrna_banded_no_overflow() -> None:
     if (RAW_DATA_DIR / "persist_constructs.tsv").exists():
         pc = load_persist_233()
-        seq = pc["RNA.sequence"].iloc[0]
-        assert len(seq) >= 900
+        egfp_rows = pc[pc["SequenceID"].astype(str) == "130006D1"]
+        assert len(egfp_rows) == 1
+        seq = str(egfp_rows.iloc[0]["RNA.sequence"])
+        assert len(seq) == 1215
     else:
         seq = thermorna_rs.design_cai_optimal_py(HEPO_UNIPROT_P01588)
         assert len(seq) == 3 * len(HEPO_UNIPROT_P01588)

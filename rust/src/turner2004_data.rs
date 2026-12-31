@@ -3120,3 +3120,127 @@ pub const HEXALOOPS: [(&[u8; 8], i32, i32); 4] = [
     (b"ACAGUGCU", 290, -1280),
     (b"ACAGUGUU", 180, -1540),
 ];
+
+/// Published experimental nearest-neighbor thermodynamic parameters for fully
+/// N1-methylpseudouridine (m1Psi, 1mPsi) substituted RNA (100% U -> m1Psi, as used
+/// in therapeutic mRNAs such as BNT162b2 and mRNA-1273).
+///
+/// # Literature Provenance
+/// - Primary parameter source (verbatim `dG_37` values, 10 cal/mol units):
+///   Kierzek, E., Shabangu, T. S., Hiltke, O. M., Miaro, M., Arteaga, S.,
+///   Znosko, B. M., Jolley, E. A., Bevilacqua, P. C., SantaLucia, J. Jr.,
+///   SantaLucia, H. A., Lin, H., Metkar, M., Aviran, S., Soszynska-Jozwiak, M.,
+///   Kierzek, R., & Mathews, D. H. (2026).
+///   "RNA Folding Nearest Neighbor Parameters Including the Modification
+///   1-Methyl-Pseudouridine." bioRxiv, doi:10.64898/2026.04.09.717343.
+///   Distributed in ViennaRNA 2.8.0 as `parameter_set_rna_mod_n1methylpseudouridine_kierzek`.
+/// - Independent optical-melting & LIE duplex validation references:
+///   * Mauger, D. M., et al. (2019). "mRNA structure regulates protein expression
+///     through changes in functional half-life." PNAS 116(48):24075-24083,
+///     doi:10.1073/pnas.1908052116.
+///   * Dutta, N., Sarzynska, J., Deb, I., & Lahiri, A. (2024).
+///     "Predicting nearest neighbor free energies of modified RNA with LIE:
+///     Results for pseudouridine and N1-methylpseudouridine within RNA duplexes."
+///     Phys. Chem. Chem. Phys. 26:992-999, doi:10.1039/D3CP02442C.
+///
+/// # Documented Modeling Assumptions
+/// 1. Full uridine substitution (`U -> m1Psi`, one-letter code `1`), pairing with `A`
+///    (`A-m1Psi`, `m1Psi-A`) and `G` (`G-m1Psi`, `m1Psi-G` wobble).
+/// 2. All canonical non-U parameters (`CG`/`GC` stacks, non-U mismatches/dangles, loop
+///    initiation tables, multiloop/NINIO penalties, terminal `AU`/`GU`/`m1Psi` penalty
+///    `+0.50 kcal/mol`, and special triloops/tetraloops/hexaloops) remain identical to
+///    Turner 2004 (matching Kierzek et al. 2026 / ViennaRNA 2.8.0 `fallback: "U"`).
+/// 3. All 32 fully-substituted `m1Psi`-containing Watson-Crick and wobble stacks are
+///    taken verbatim from Kierzek et al. (2026) (`M1PSI_STACK_37`, symmetric 7x7).
+/// 4. All 45 fully-substituted `m1Psi` terminal mismatches are applied as exact
+///    orientation-consistent deltas (`Kierzek_mm - Turner04_tstack`, where
+///    `Turner04_tstack(pt, x, y) = MISMATCH_MULTI_37[rev(pt), y, x]`) across hairpin,
+///    internal (`1x1`, `1x2`, `2x2`, `1xn`, `2x3`, general), multiloop, and exterior
+///    mismatches, preserving Turner 2004's terminal-AU and hairpin UU/GA/GG bonuses.
+/// 5. 5'- and 3'-dangling ends (`DANGLE5_37`, `DANGLE3_37`) use Kierzek et al. (2026)
+///    values verbatim, with `G-m1Psi`/`m1Psi-G` inheriting `A-m1Psi`/`m1Psi-A` dangles
+///    (identical to Turner 2004's `GU == AU` and `UG == UA` dangle rule).
+/// 6. Temperature rescaling (`T != 37 C`): Kierzek et al. (2026) ViennaRNA JSON provides
+///    `dG_37` without per-stack `dH`. We apply the iso-entropic enthalpic shift
+///    `dH_m1Psi = dH_Turner04 + (dG37_m1Psi - dG37_Turner04)`, preserving full Turner 2004
+///    folding entropy `dS` so helices melt realistically at 50 C while reproducing
+///    Kierzek 2026 `dG_37` identically at 37 C and avoiding ViennaRNA's `dS = 0` artifact.
+pub mod m1psi {
+    /// 7x7 base-pair stacking free energies at 37 C (dcal/mol; 100 = 1.00 kcal/mol).
+    /// Pair indices: 0=CG, 1=GC, 2=G1, 3=1G, 4=A1, 5=1A, 6=NN (1 = m1Psi).
+    pub const STACK_37: [i32; 49] = [
+        -240, -330, -201, -167, -222, -258, -167,
+        -330, -340, -225, -263, -280, -253, -225,
+        -201, -225,  -25,  -64, -116,  -44,  -25,
+        -167, -263,  -64, -194,  -44,  -88,  -44,
+        -222, -280, -116,  -44, -151, -123,  -44,
+        -258, -253,  -44,  -88, -123, -181,  -44,
+        -167, -225,  -25,  -44,  -44,  -44,  -25,
+    ];
+
+    /// 5'-dangling end free energies at 37 C (dcal/mol), layout `[pt-1][b5]` (7 x 5).
+    /// Bases: 0=N, 1=A, 2=C, 3=G, 4=m1Psi.
+    pub const DANGLE5_37: [i32; 35] = [
+         -10,  -50,  -30,  -20,  -17,
+           0,  -20,  -30,    0,  -38,
+         -20,  -48,  -26,  -37,  -23,
+         -10,  -49,  -41,  -51,  -35,
+         -20,  -48,  -26,  -37,  -23,
+         -10,  -49,  -41,  -51,  -35,
+           0,  -20,  -10,    0,    0,
+    ];
+
+    /// 3'-dangling end free energies at 37 C (dcal/mol), layout `[pt-1][b3]` (7 x 5).
+    /// Bases: 0=N, 1=A, 2=C, 3=G, 4=m1Psi.
+    pub const DANGLE3_37: [i32; 35] = [
+         -40, -110,  -40, -130,  -48,
+         -80, -170,  -80, -170, -122,
+         -10, -156,  -44,  -73,  -54,
+         -50,  -26,    0,  -35,  -56,
+         -10, -156,  -44,  -73,  -54,
+         -50,  -26,    0,  -35,  -56,
+         -10,  -70,  -10,  -70,  -10,
+    ];
+
+    /// Terminal mismatch free-energy deltas `ddG_37 = Kierzek_mm - Turner04_tstack`
+    /// (dcal/mol), layout `(pt-1)*25 + x*5 + y` for closing pair `pt` with 5'-mismatch `x`
+    /// and 3'-mismatch `y`. All 45 published fully-substituted Kierzek et al. (2026)
+    /// mismatches are represented; all non-U and pairing-compatible entries are 0.
+    pub const MISMATCH_DELTA_37: [i32; 175] = [
+           0,    0,    0,    0,    0,
+           0,    0,    0,    0,    0,
+           0,    0,    0,    0,   -5,
+           0,    0,    0,    0,    0,
+           0,    0,  -29,    0,  -31,
+           0,    0,    0,    0,    0,
+           0,    0,    0,    0,    0,
+           0,    0,    0,    0,  -38,
+           0,    0,    0,    0,    0,
+           0,    0,  -85,    0,  -40,
+           0,    0,    0,    0,    0,
+           0,  -72,   -9,  -42,    0,
+           0,  -20,  -15,    0,  -20,
+           0,  -71,    0,  -42,    0,
+           0,    0,    0,    0,  -59,
+           0,    0,    0,    0,    0,
+           0,  -40,  -80,  -80,    0,
+           0,  -21,  -30,    0,  -33,
+           0, -132,    0,  -72,    0,
+           0,    0,  -42,    0,  -89,
+           0,    0,    0,    0,    0,
+           0,  -22,   -9,  -42,    0,
+           0,  -20,  -15,    0,  -20,
+           0,  -51,    0,  -42,    0,
+           0,    0,  -31,    0,  -39,
+           0,    0,    0,    0,    0,
+           0,  -40,  -80,  -80,    0,
+           0,  -21,  -30,    0,  -33,
+           0,  -72,    0,  -32,    0,
+           0,    0,  -42,    0,  -89,
+           0,    0,    0,    0,    0,
+           0,    0,    0,    0,    0,
+           0,    0,    0,    0,    0,
+           0,    0,    0,    0,    0,
+           0,    0,    0,    0,    0,
+    ];
+}

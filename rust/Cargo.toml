@@ -1,11 +1,12 @@
 [package]
 name = "thermorna_rs"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Exact Turner-2004 multi-temperature RNA partition function, 7-state loop-context decomposition, and Pareto mRNA codon designer"
+description = "Exact Turner-2004 multi-temperature RNA partition function (canonical + m1Psi), 7-state loop-context decomposition, and DFA-CFG Pareto mRNA codon designer"
 license = "MIT"
+readme = "README.md"
 authors = ["Chimdindu Denalex Orakwue"]
-homepage = "https://github.com/ChimdinduDenalexOrakwue/thermorna"
+homepage = "https://thermorna.com"
 repository = "https://github.com/ChimdinduDenalexOrakwue/thermorna"
 keywords = ["mrna", "rna-folding", "biophysics", "bioinformatics", "therapeutics"]
 categories = ["science"]

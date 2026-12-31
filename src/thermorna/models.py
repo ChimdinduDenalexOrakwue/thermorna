@@ -79,7 +79,8 @@ class BoltzmannPairGraphBlock(nn.Module):
         n_temps: int = 3,
     ) -> None:
         super().__init__()
-        assert d_model % n_heads == 0
+        if d_model % n_heads != 0:
+            raise AssertionError(f"d_model ({d_model}) must be divisible by n_heads ({n_heads})")
         self.d_model = d_model
         self.n_heads = n_heads
         self.head_dim = d_model // n_heads
@@ -189,6 +190,129 @@ class ThermoRNAHybridNet(nn.Module):
         for blk in self.blocks:
             h = blk(h, bpp, pair_feat)
         return self.head(h)
+
+
+class ThermoRNAFactorizedNet(nn.Module):
+    """Biophysically Factorized Multi-Temperature Pair-Biased Graph Transformer (v3).
+
+    Explicitly disentangles universal structural accessibility from assay-specific chemistry
+    on top of a shared 4-layer Multi-Temperature Boltzmann Pair-Biased Graph Transformer trunk:
+      1. Full 5-target assay-calibrated head `y_full(i) = head(h_trunk_i)` trained end-to-end
+         on OpenVaccine-107 (preserving full SHAPE / alkaline-hydrolysis fidelity with zero
+         gradient interference from gauge constraints).
+      2. Stop-gradient biophysically factorized structural accessibility head:
+           `delta_struct(i) = struct_head(stop_grad(h_trunk_i))`
+           `a_theta(i) = sigmoid(logit(clip(p_unp50(i), 1e-5, 1 - 1e-5)) + delta_struct(i))`
+           `y_fact_k(i) = a_theta(i) * softplus(s_k(local_chem_i)) + b_k(local_chem_i)`
+         trained jointly with exact conditional-mean orthogonality (`biophysical_gauge_loss`)
+         across 3'/5'-dinucleotides, 5 unpaired loop contexts, and antisymmetric +/-1 neighbor
+         lag contrast so assay-specific 1M7 RT-stop biases (`AU >> CG/CC`, `A >> C`, internal-loop
+         rigidity, `+1` lag bleed) are absorbed cleanly into `s_k, b_k` rather than `a_theta`.
+    """
+
+    def __init__(
+        self,
+        in_dim: int = 100,
+        loc_dim: int = 77,
+        d_model: int = 144,
+        n_layers: int = 4,
+        n_heads: int = 6,
+        pair_dim: int = 7,
+        out_dim: int = 5,
+        dropout: float = 0.15,
+        n_temps: int = 3,
+    ) -> None:
+        super().__init__()
+        self.stem = MultiScaleConvStem(in_dim, d_model, dropout=dropout)
+        dilations = [1, 2, 4, 1][:n_layers]
+        self.blocks = nn.ModuleList(
+            [
+                BoltzmannPairGraphBlock(
+                    d_model=d_model,
+                    n_heads=n_heads,
+                    pair_dim=pair_dim,
+                    dilation=dilations[i % len(dilations)],
+                    dropout=dropout,
+                    n_temps=n_temps,
+                )
+                for i in range(n_layers)
+            ]
+        )
+        self.norm_out = nn.LayerNorm(d_model)
+        self.head = nn.Sequential(
+            nn.Linear(d_model, d_model // 2),
+            nn.GELU(),
+            nn.Dropout(dropout * 0.5),
+            nn.Linear(d_model // 2, out_dim),
+        )
+        self.struct_head = nn.Sequential(
+            nn.Linear(d_model, d_model // 2),
+            nn.GELU(),
+            nn.Dropout(dropout * 0.5),
+            nn.Linear(d_model // 2, 1),
+        )
+        nn.init.zeros_(self.struct_head[3].weight)
+        nn.init.zeros_(self.struct_head[3].bias)
+
+        self.assay_local = nn.Sequential(
+            nn.Linear(loc_dim, 128),
+            nn.LayerNorm(128),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(128, 64),
+            nn.GELU(),
+            nn.Linear(64, out_dim * 2),
+        )
+        self.out_dim = out_dim
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        bpp: torch.Tensor,
+        pair_feat: torch.Tensor,
+        p_prior: torch.Tensor,
+        local_chem: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        h = self.stem(x)
+        for blk in self.blocks:
+            h = blk(h, bpp, pair_feat)
+        hn = self.norm_out(h)
+        y_full = self.head(hn)
+
+        # Stop-gradient biophysical factorization readout: extracts gauge-fixed structural
+        # accessibility from the converged multi-temperature graph trunk without interfering
+        # with main-task convergence.
+        delta = self.struct_head(hn.detach()).squeeze(-1)
+        p_clamped = p_prior.clamp(1e-5, 1.0 - 1e-5)
+        logit_prior = torch.log(p_clamped / (1.0 - p_clamped))
+        access = torch.sigmoid(logit_prior + delta)
+
+        ab = self.assay_local(local_chem)
+        scale = F.softplus(ab[:, :, : self.out_dim])
+        bias = ab[:, :, self.out_dim :]
+        y_fact = access.unsqueeze(-1) * scale + bias
+        return y_full, y_fact, access, delta
+
+
+def biophysical_gauge_loss(
+    delta: torch.Tensor,
+    dinuc3: torch.Tensor,
+    dinuc5: torch.Tensor,
+    loop5: torch.Tensor,
+    lag_diff: torch.Tensor,
+) -> torch.Tensor:
+    """Enforce zero conditional mean of structural residual `delta` across 3'/5'-dinucleotides,
+    unpaired loop states, and antisymmetric +/-1 neighbor lag contrast (strictly assay-debiased gauge).
+    """
+    df = delta.reshape(-1)
+    oh3 = F.one_hot(dinuc3.reshape(-1), 16).float()
+    m3 = (oh3.T @ df) / oh3.sum(dim=0).clamp(min=1.0)
+    oh5 = F.one_hot(dinuc5.reshape(-1), 16).float()
+    m5 = (oh5.T @ df) / oh5.sum(dim=0).clamp(min=1.0)
+    lpf = loop5.reshape(-1, 5)
+    mlp = (lpf.T @ df) / lpf.sum(dim=0).clamp(min=1.0)
+    cov_lag = torch.mean(df * lag_diff.reshape(-1))
+    return torch.mean(m3 ** 2) + torch.mean(m5 ** 2) + torch.mean(mlp ** 2) + 2.0 * (cov_lag ** 2)
 
 
 class SeqOnlyBiGRUTransformer(nn.Module):

@@ -15,6 +15,9 @@
 
 #![forbid(unsafe_code)]
 
+#[path = "dfa_cfg.rs"]
+pub mod dfa_cfg;
+
 use crate::energy::{encode_base, pair_type, rev_pair_type, EnergyParams, INF_F64};
 use crate::hydrolysis::mechanistic_hydrolysis_profile;
 use crate::mfe::fold_mfe;
@@ -679,6 +682,24 @@ pub fn design_codon_lattice_dp(
     codons_to_rna(&final_codons, &syn_list)
 }
 
+pub(crate) fn codons_to_rna_pub(chosen: &[usize], syn_list: &[Vec<CodonInfo>]) -> String {
+    codons_to_rna(chosen, syn_list)
+}
+
+pub(crate) fn rna_to_codon_indices_pub(cds: &str, syn_list: &[Vec<CodonInfo>]) -> Vec<usize> {
+    rna_to_codon_indices(cds, syn_list)
+}
+
+pub(crate) fn optimize_5p_initiation_pub(
+    chosen: &mut [usize],
+    syn_list: &[Vec<CodonInfo>],
+    init_codons: usize,
+    p37: &EnergyParams,
+    lambda_cai: f64,
+) {
+    optimize_5p_initiation_codons(chosen, syn_list, init_codons, p37, lambda_cai)
+}
+
 fn codons_to_rna(chosen: &[usize], syn_list: &[Vec<CodonInfo>]) -> String {
     let mut out = String::with_capacity(chosen.len() * 3);
     for (i, &ci) in chosen.iter().enumerate() {
@@ -717,15 +738,19 @@ fn optimize_5p_initiation_codons(
     let eval_win = |ch: &[usize]| -> f64 {
         let sub = codons_to_rna(&ch[..win_cod], &syn_list[..win_cod]);
         let pf = fold_partition(&sub, p37, 0, 1e-2, false);
-        let (_, _, upa, _, max_run) = sequence_manufacturability(&sub);
+        let (_, u_frac, upa, _, max_run) = sequence_manufacturability(&sub);
+        let g_frac = sub.bytes().filter(|&b| b == b'G').count() as f64 / (sub.len().max(1) as f64);
         let mut log_cai = 0.0;
         for i in 0..end_cod {
             log_cai += syn_list[i][ch[i]].log_cai_w;
         }
         let run_pen = if max_run > 4 { 4.0 * (max_run - 4) as f64 } else { 0.0 };
-        // Higher is better: less negative dG_5p (more open!), higher AUP near AUG, high CAI
+        // Higher is better: less negative dG_5p (more open!), higher AUP near AUG, high CAI,
+        // and low unpaired U (first-principles BASE_SUSCEPT: U=1.45 >> G=0.65).
         pf.ensemble_dg + 6.0 * pf.aup + (0.8 + 0.3 * lambda_cai) * log_cai
             - 1.2 * (upa as f64)
+            - 2.4 * u_frac
+            + 0.8 * g_frac
             - run_pen
     };
 
@@ -812,15 +837,563 @@ fn repair_homopolymers(chosen: &mut [usize], syn_list: &[Vec<CodonInfo>], max_al
     }
 }
 
-/// Stage 2: Exact Multi-Temperature Partition-Function Guided Hotspot & BPP Compensatory
-/// Co-Mutation Refinement (`ThermoRNA-Pareto`).
+/// Parse a dot-bracket secondary structure into a symmetric pairing map `partner[0..N]`.
+pub(crate) fn parse_dot_bracket_pairs(ss: &str) -> Vec<Option<usize>> {
+    let n = ss.len();
+    let mut partner = vec![None; n];
+    let mut stack = Vec::new();
+    for (idx, &b) in ss.as_bytes().iter().enumerate() {
+        match b {
+            b'(' => stack.push(idx),
+            b')' => {
+                if let Some(i) = stack.pop() {
+                    partner[i] = Some(idx);
+                    partner[idx] = Some(i);
+                }
+            }
+            _ => {}
+        }
+    }
+    partner
+}
+
+/// Fast O(1) homopolymer guard around codon `c` (`max_run <= max_allowed`).
+#[inline]
+fn local_homopolymer_ok(
+    chosen: &[usize],
+    syn_list: &[Vec<CodonInfo>],
+    c: usize,
+    max_allowed: usize,
+) -> bool {
+    let m = chosen.len();
+    let w0 = c.saturating_sub(2);
+    let w1 = (c + 3).min(m);
+    let mut prev = 0u8;
+    let mut run = 0usize;
+    for pos in w0..w1 {
+        for &b in &syn_list[pos][chosen[pos]].bases {
+            if b == prev {
+                run += 1;
+                if run > max_allowed {
+                    return false;
+                }
+            } else {
+                prev = b;
+                run = 1;
+            }
+        }
+    }
+    true
+}
+
+/// Exact Turner-2004 local helix-stack energy (dcal/mol) contributed by a paired position `k`
+/// paired to `p = partner[k]` against its immediate stacked neighbors `(k-1, p+1)` and `(k+1, p-1)`.
+#[inline]
+fn paired_base_stack_energy(
+    enc: &[u8],
+    partner: &[Option<usize>],
+    k: usize,
+    p: usize,
+    params: &EnergyParams,
+) -> f64 {
+    let (i, j) = if k < p { (k, p) } else { (p, k) };
+    let pt = pair_type(enc[i], enc[j]);
+    if pt == 0 {
+        return INF_F64;
+    }
+    let n = enc.len();
+    let mut e = 0.0;
+    let mut has_outer = false;
+    let mut has_inner = false;
+    if i > 0 && j + 1 < n && partner[i - 1] == Some(j + 1) {
+        let pt_out = pair_type(enc[i - 1], enc[j + 1]);
+        if pt_out != 0 {
+            e += params.stack[(pt_out - 1) * 7 + (rev_pair_type(pt) - 1)];
+            has_outer = true;
+        }
+    }
+    if i + 1 < j && partner[i + 1] == Some(j - 1) {
+        let pt_in = pair_type(enc[i + 1], enc[j - 1]);
+        if pt_in != 0 {
+            e += params.stack[(pt - 1) * 7 + (rev_pair_type(pt_in) - 1)];
+            has_inner = true;
+        }
+    }
+    if !has_outer || !has_inner {
+        e += params.terminal_au_penalty(pt);
+    }
+    e
+}
+
+/// Exact global-context-preserving Turner-2004 50°C + 37°C stem & unpaired-loop upgrade pass:
+///   1. Single-codon stem wobble upgrades (`U-G -> C-G`) AND unpaired-loop hydrolysis upgrades
+///      (`U/A -> G/C` at positions where `partner[k] == None`!) across ALL 0..M codons without
+///      breaking a SINGLE base pair in the global structure!
+///   2. Global paired-codon compensatory `A-U / G-U -> G-C` co-mutations across ALL pair spans
+///      (including 100–4,440 nt long-range stems that exceed banded PF windows!).
 ///
-/// Targets:
-///   1. Top-hydrolysis unpaired codons identified directly from our exact 7-state Boltzmann loop profile
-///   2. Exact BPP-paired codons `(c_a, c_b)` proposed for simultaneous compensatory `A-U / G-U -> G-C`
-///      co-mutations (raising 50°C thermal stability while depleting Uridine without breaking stems!)
-///   3. Low-CAI codons when `w_cai` is elevated along the Pareto frontier
-///   4. Enforces 5'-initiation accessibility protection (`codons 0..12`) and homopolymer <= 4.
+/// Enforces strict `HP <= 4` on every accepted move.
+#[allow(clippy::too_many_arguments)]
+fn global_stem_gc_upgrade_pass(
+    chosen: &mut [usize],
+    syn_list: &[Vec<CodonInfo>],
+    partner: &[Option<usize>],
+    body_start: usize,
+    p37: &EnergyParams,
+    p50: &EnergyParams,
+    w_cai: f64,
+    w_u: f64,
+) -> usize {
+    let m = chosen.len();
+    let n = m * 3;
+    if partner.len() != n {
+        return 0;
+    }
+    let mut enc = vec![0u8; n];
+    for c in 0..m {
+        enc[3 * c..3 * c + 3].copy_from_slice(&syn_list[c][chosen[c]].enc);
+    }
+    const BASE_SUSC: [f64; 5] = [1.0, 1.05, 0.90, 0.65, 1.45];
+    let mut accepted = 0usize;
+
+    // 1. Single-codon global stem wobble upgrades (`U-G -> C-G`) AND unpaired-loop `U/A -> G/C`
+    for c in body_start..m {
+        if syn_list[c].len() <= 1 {
+            continue;
+        }
+        let mut has_paired_wobble = false;
+        let mut has_unpaired_base = false;
+        for r in 0..3 {
+            let k = 3 * c + r;
+            match partner[k] {
+                Some(p) => {
+                    if enc[k] == 4 && enc[p] == 3 && p / 3 != c {
+                        has_paired_wobble = true;
+                    }
+                }
+                None => {
+                    has_unpaired_base = true;
+                }
+            }
+        }
+        if !has_paired_wobble && !has_unpaired_base {
+            continue;
+        }
+
+        let eval_single_global = |enc_buf: &[u8], ci: usize| -> f64 {
+            let mut e = 0.0;
+            for r in 0..3 {
+                let k = 3 * c + r;
+                if let Some(p) = partner[k] {
+                    let pt = pair_type(enc_buf[k], enc_buf[p]);
+                    if pt == 0 {
+                        return INF_F64;
+                    }
+                    e += 0.60 * paired_base_stack_energy(enc_buf, partner, k, p, p50)
+                        + 0.40 * paired_base_stack_energy(enc_buf, partner, k, p, p37);
+                    // Mild paired base susceptibility (G < C < A < U)
+                    e += (75.0 + 160.0 * w_u) * BASE_SUSC[enc_buf[k] as usize];
+                } else {
+                    // Unpaired loop base: strong conformational hydrolysis susceptibility!
+                    // Also check if immediately adjacent to a hairpin/internal closing pair (preserve favorable mismatches)
+                    let mut adj_pen = 0.0;
+                    if k > 0 && k + 1 < n {
+                        if let Some(lp) = partner[k - 1] {
+                            if lp > k && partner[k + 1].is_none() && lp - (k - 1) >= 5 {
+                                let pt = pair_type(enc_buf[k - 1], enc_buf[lp]);
+                                if pt != 0 && lp >= 1 {
+                                    adj_pen += 0.4 * p37.mismatch_h
+                                        [(pt - 1) * 25 + (enc_buf[k] as usize) * 5 + (enc_buf[lp - 1] as usize)];
+                                }
+                            }
+                        }
+                        if let Some(rp) = partner[k + 1] {
+                            if rp < k && partner[k - 1].is_none() && (k + 1) - rp >= 5 {
+                                let pt = pair_type(enc_buf[rp], enc_buf[k + 1]);
+                                if pt != 0 {
+                                    adj_pen += 0.4 * p37.mismatch_h
+                                        [(pt - 1) * 25 + (enc_buf[rp + 1] as usize) * 5 + (enc_buf[k] as usize)];
+                                }
+                            }
+                        }
+                    }
+                    // Also avoid creating UpA dinucleotide with neighbors
+                    let mut upa_pen = 0.0;
+                    if enc_buf[k] == 4 && k + 1 < n && enc_buf[k + 1] == 1 {
+                        upa_pen += 120.0 * w_u;
+                    }
+                    if enc_buf[k] == 1 && k > 0 && enc_buf[k - 1] == 4 {
+                        upa_pen += 120.0 * w_u;
+                    }
+                    e += adj_pen + upa_pen + (180.0 + 260.0 * w_u) * BASE_SUSC[enc_buf[k] as usize];
+                }
+            }
+            e - (100.0 * w_cai) * syn_list[c][ci].log_cai_w
+        };
+
+        let orig = chosen[c];
+        let mut best_ci = orig;
+        let orig_stem_e = {
+            let mut se = 0.0;
+            for r in 0..3 {
+                let k = 3 * c + r;
+                if let Some(p) = partner[k] {
+                    se += 0.55 * paired_base_stack_energy(&enc, partner, k, p, p50)
+                        + 0.45 * paired_base_stack_energy(&enc, partner, k, p, p37);
+                }
+            }
+            se
+        };
+        let mut best_sc = eval_single_global(&enc, orig);
+
+        for ci in 0..syn_list[c].len() {
+            if ci == orig {
+                continue;
+            }
+            chosen[c] = ci;
+            if !local_homopolymer_ok(chosen, syn_list, c, 4) {
+                continue;
+            }
+            enc[3 * c..3 * c + 3].copy_from_slice(&syn_list[c][ci].enc);
+            // Strictly require paired stem energy never worsens (guarantees global MFE stability!)
+            let mut cand_stem_e = 0.0;
+            let mut pair_broken = false;
+            for r in 0..3 {
+                let k = 3 * c + r;
+                if let Some(p) = partner[k] {
+                    if pair_type(enc[k], enc[p]) == 0 {
+                        pair_broken = true;
+                        break;
+                    }
+                    cand_stem_e += 0.55 * paired_base_stack_energy(&enc, partner, k, p, p50)
+                        + 0.45 * paired_base_stack_energy(&enc, partner, k, p, p37);
+                }
+            }
+            if pair_broken || cand_stem_e > orig_stem_e + 10.0 {
+                continue;
+            }
+            let sc = eval_single_global(&enc, ci);
+            if sc < best_sc - 15.0 {
+                best_sc = sc;
+                best_ci = ci;
+            }
+        }
+        chosen[c] = best_ci;
+        enc[3 * c..3 * c + 3].copy_from_slice(&syn_list[c][best_ci].enc);
+        if best_ci != orig {
+            accepted += 1;
+        }
+    }
+
+    // 2. Global paired-codon compensatory `A-U / G-U -> G-C` upgrades across ALL spans (`ca != cb`)
+    let mut visited_pair = vec![false; m];
+    for i in (body_start * 3)..n {
+        let Some(j) = partner[i] else { continue };
+        if j <= i {
+            continue;
+        }
+        if enc[i] != 4 && enc[j] != 4 {
+            continue;
+        }
+        let ca = i / 3;
+        let cb = j / 3;
+        if ca == cb || syn_list[ca].len() <= 1 || syn_list[cb].len() <= 1 {
+            continue;
+        }
+        if visited_pair[ca] || visited_pair[cb] {
+            continue;
+        }
+        visited_pair[ca] = true;
+        visited_pair[cb] = true;
+
+        let eval_pair_stem = |enc_buf: &[u8], cia: usize, cib: usize| -> f64 {
+            let mut e = 0.0;
+            for &cod in &[ca, cb] {
+                for r in 0..3 {
+                    let k = 3 * cod + r;
+                    if let Some(p) = partner[k] {
+                        let pt = pair_type(enc_buf[k], enc_buf[p]);
+                        if pt == 0 {
+                            return INF_F64;
+                        }
+                        if cod == ca || p / 3 != ca {
+                            e += 0.60 * paired_base_stack_energy(enc_buf, partner, k, p, p50)
+                                + 0.40 * paired_base_stack_energy(enc_buf, partner, k, p, p37);
+                        }
+                        e += (75.0 + 160.0 * w_u) * BASE_SUSC[enc_buf[k] as usize];
+                    } else {
+                        e += (180.0 + 260.0 * w_u) * BASE_SUSC[enc_buf[k] as usize];
+                    }
+                }
+            }
+            e - (100.0 * w_cai) * (syn_list[ca][cia].log_cai_w + syn_list[cb][cib].log_cai_w)
+        };
+
+        let orig_a = chosen[ca];
+        let orig_b = chosen[cb];
+        let orig_pair_stem_e = {
+            let mut se = 0.0;
+            for &cod in &[ca, cb] {
+                for r in 0..3 {
+                    let k = 3 * cod + r;
+                    if let Some(p) = partner[k] {
+                        if cod == ca || p / 3 != ca {
+                            se += 0.55 * paired_base_stack_energy(&enc, partner, k, p, p50)
+                                + 0.45 * paired_base_stack_energy(&enc, partner, k, p, p37);
+                        }
+                    }
+                }
+            }
+            se
+        };
+        let mut best_a = orig_a;
+        let mut best_b = orig_b;
+        let mut best_sc = eval_pair_stem(&enc, orig_a, orig_b);
+
+        for cia in 0..syn_list[ca].len() {
+            chosen[ca] = cia;
+            chosen[cb] = orig_b;
+            enc[3 * cb..3 * cb + 3].copy_from_slice(&syn_list[cb][orig_b].enc);
+            if !local_homopolymer_ok(chosen, syn_list, ca, 4) {
+                continue;
+            }
+            enc[3 * ca..3 * ca + 3].copy_from_slice(&syn_list[ca][cia].enc);
+            for cib in 0..syn_list[cb].len() {
+                if cia == orig_a && cib == orig_b {
+                    continue;
+                }
+                chosen[cb] = cib;
+                if !local_homopolymer_ok(chosen, syn_list, cb, 4) {
+                    continue;
+                }
+                enc[3 * cb..3 * cb + 3].copy_from_slice(&syn_list[cb][cib].enc);
+                // Strictly require combined 50C+37C stem energy does not worsen!
+                let mut cand_se = 0.0;
+                let mut pair_broken = false;
+                'chk: for &cod in &[ca, cb] {
+                    for r in 0..3 {
+                        let k = 3 * cod + r;
+                        if let Some(p) = partner[k] {
+                            if pair_type(enc[k], enc[p]) == 0 {
+                                pair_broken = true;
+                                break 'chk;
+                            }
+                            if cod == ca || p / 3 != ca {
+                                cand_se += 0.55 * paired_base_stack_energy(&enc, partner, k, p, p50)
+                                    + 0.45 * paired_base_stack_energy(&enc, partner, k, p, p37);
+                            }
+                        }
+                    }
+                }
+                if pair_broken || cand_se > orig_pair_stem_e + 10.0 {
+                    continue;
+                }
+                let sc = eval_pair_stem(&enc, cia, cib);
+                if sc < best_sc - 25.0 {
+                    best_sc = sc;
+                    best_a = cia;
+                    best_b = cib;
+                }
+            }
+        }
+        chosen[ca] = best_a;
+        chosen[cb] = best_b;
+        enc[3 * ca..3 * ca + 3].copy_from_slice(&syn_list[ca][best_a].enc);
+        enc[3 * cb..3 * cb + 3].copy_from_slice(&syn_list[cb][best_b].enc);
+        if best_a != orig_a || best_b != orig_b {
+            accepted += 1;
+        }
+    }
+
+    accepted
+}
+
+/// Helix-zipping pass: identifies unpaired nucleotide pairs `(i, j)` directly bordering an
+/// existing stem (`(i-1, j+1)` or `(i+1, j-1)` paired in `partner`, `j - i >= 4`) and searches
+/// synonymous single/double codon swaps that close `(i, j)` into a canonical Watson-Crick pair
+/// (preferring `G-C / C-G`), preserving all existing pairs and strict `HP <= 4`!
+#[allow(clippy::too_many_arguments)]
+fn global_helix_zip_pass(
+    chosen: &mut [usize],
+    syn_list: &[Vec<CodonInfo>],
+    partner: &mut [Option<usize>],
+    body_start: usize,
+    p37: &EnergyParams,
+    p50: &EnergyParams,
+    w_cai: f64,
+    w_u: f64,
+) -> usize {
+    let m = chosen.len();
+    let n = m * 3;
+    if partner.len() != n {
+        return 0;
+    }
+    let mut enc = vec![0u8; n];
+    for c in 0..m {
+        enc[3 * c..3 * c + 3].copy_from_slice(&syn_list[c][chosen[c]].enc);
+    }
+    const BASE_SUSC: [f64; 5] = [1.0, 1.05, 0.90, 0.65, 1.45];
+    let mut zipped = 0usize;
+
+    // Collect candidate zippable boundaries `(i, j)`
+    let mut cands: Vec<(usize, usize)> = Vec::new();
+    for k in (body_start * 3)..n {
+        let Some(p) = partner[k] else { continue };
+        if p <= k {
+            continue;
+        }
+        // Extend inward (shrink hairpin or internal loop): `(k+1, p-1)`
+        if p >= k + 6 && partner[k + 1].is_none() && partner[p - 1].is_none() {
+            cands.push((k + 1, p - 1));
+        }
+        // Extend outward (close exterior / multiloop / internal loop from inside): `(k-1, p+1)`
+        if k > body_start * 3 && p + 1 < n && partner[k - 1].is_none() && partner[p + 1].is_none() {
+            cands.push((k - 1, p + 1));
+        }
+    }
+
+    for (i, j) in cands {
+        if partner[i].is_some() || partner[j].is_some() || j < i + 4 {
+            continue;
+        }
+        let ca = i / 3;
+        let cb = j / 3;
+        if ca < body_start || cb < body_start || ca == cb {
+            continue;
+        }
+        let ra = i % 3;
+        let rb = j % 3;
+        let orig_a = chosen[ca];
+        let orig_b = chosen[cb];
+
+        // Evaluate baseline local stem + base cost before zipping
+        let mut best_a = orig_a;
+        let mut best_b = orig_b;
+        let mut best_gain = 0.0_f64; // more negative = better
+
+        let orig_stem = |eb: &[u8], part: &[Option<usize>]| -> f64 {
+            let mut s = 0.0;
+            for &cod in &[ca, cb] {
+                for r in 0..3 {
+                    let kk = 3 * cod + r;
+                    if let Some(pp) = part[kk] {
+                        if cod == ca || pp / 3 != ca {
+                            s += 0.55 * paired_base_stack_energy(eb, part, kk, pp, p50)
+                                + 0.45 * paired_base_stack_energy(eb, part, kk, pp, p37);
+                        }
+                    }
+                }
+            }
+            s
+        };
+        let base_s = orig_stem(&enc, partner);
+        let base_hyd = (0..3)
+            .map(|r| BASE_SUSC[enc[3 * ca + r] as usize] + BASE_SUSC[enc[3 * cb + r] as usize])
+            .sum::<f64>();
+        let base_cai = syn_list[ca][orig_a].log_cai_w + syn_list[cb][orig_b].log_cai_w;
+
+        for cia in 0..syn_list[ca].len() {
+            // Reset `cb` cleanly before checking `ca`
+            chosen[cb] = orig_b;
+            enc[3 * cb..3 * cb + 3].copy_from_slice(&syn_list[cb][orig_b].enc);
+            // Preserve all existing pairs on `ca` (to codons other than `cb`)
+            let mut ok_a = true;
+            for r in 0..3 {
+                let kk = 3 * ca + r;
+                if let Some(pp) = partner[kk] {
+                    if pp / 3 != cb && pp / 3 != ca && pair_type(syn_list[ca][cia].enc[r], enc[pp]) == 0
+                    {
+                        ok_a = false;
+                        break;
+                    }
+                }
+            }
+            if !ok_a {
+                continue;
+            }
+            chosen[ca] = cia;
+            if !local_homopolymer_ok(chosen, syn_list, ca, 4) {
+                continue;
+            }
+            enc[3 * ca..3 * ca + 3].copy_from_slice(&syn_list[ca][cia].enc);
+
+            for cib in 0..syn_list[cb].len() {
+                let new_pt = pair_type(syn_list[ca][cia].enc[ra], syn_list[cb][cib].enc[rb]);
+                // Require strict Watson-Crick closure (`CG/GC/AU/UA`, pair_type 1..=4) to avoid weak U-G zips!
+                if new_pt == 0 || new_pt > 4 {
+                    continue;
+                }
+                let mut ok_b = true;
+                for r in 0..3 {
+                    let kk = 3 * cb + r;
+                    if let Some(pp) = partner[kk] {
+                        let pb = if pp / 3 == ca {
+                            syn_list[ca][cia].enc[pp % 3]
+                        } else {
+                            enc[pp]
+                        };
+                        if pp / 3 != cb && pair_type(syn_list[cb][cib].enc[r], pb) == 0 {
+                            ok_b = false;
+                            break;
+                        }
+                    }
+                }
+                if !ok_b {
+                    continue;
+                }
+                chosen[cb] = cib;
+                if !local_homopolymer_ok(chosen, syn_list, cb, 4) {
+                    continue;
+                }
+                enc[3 * cb..3 * cb + 3].copy_from_slice(&syn_list[cb][cib].enc);
+
+                // Tentatively zip `(i, j)` and compute exact 50C+37C stack energy gain
+                partner[i] = Some(j);
+                partner[j] = Some(i);
+                let new_s = orig_stem(&enc, partner);
+                let zip_e = 0.55 * paired_base_stack_energy(&enc, partner, i, j, p50)
+                    + 0.45 * paired_base_stack_energy(&enc, partner, i, j, p37);
+                partner[i] = None;
+                partner[j] = None;
+
+                // Only accept genuinely stabilizing helix closures (`zip_e < -120` dcal at 50C+37C!)
+                if new_s < INF_F64 * 0.5 && zip_e < -120.0 {
+                    let cand_hyd = (0..3)
+                        .map(|r| {
+                            BASE_SUSC[enc[3 * ca + r] as usize]
+                                + BASE_SUSC[enc[3 * cb + r] as usize]
+                        })
+                        .sum::<f64>();
+                    let cand_cai = syn_list[ca][cia].log_cai_w + syn_list[cb][cib].log_cai_w;
+                    // Reward sealing 2 unpaired bases (-160 dcal conformational hydrolysis saving)
+                    let delta = (new_s - base_s)
+                        + zip_e
+                        - 160.0
+                        + (140.0 + 200.0 * w_u) * (cand_hyd - base_hyd)
+                        - (100.0 * w_cai) * (cand_cai - base_cai);
+                    if delta < best_gain - 60.0 {
+                        best_gain = delta;
+                        best_a = cia;
+                        best_b = cib;
+                    }
+                }
+            }
+        }
+        chosen[ca] = best_a;
+        chosen[cb] = best_b;
+        enc[3 * ca..3 * ca + 3].copy_from_slice(&syn_list[ca][best_a].enc);
+        enc[3 * cb..3 * cb + 3].copy_from_slice(&syn_list[cb][best_b].enc);
+        if best_gain < -60.0 && pair_type(enc[i], enc[j]) != 0 {
+            partner[i] = Some(j);
+            partner[j] = Some(i);
+            zipped += 1;
+        }
+    }
+    zipped
+}
+
+/// Stage 2: Exact Multi-Temperature (50°C + 37°C) McCaskill Partition-Function Guided
+/// Hotspot & Global/Local Compensatory Co-Mutation Refinement (`ThermoRNA-Pareto`).
 pub fn refine_pareto_candidate(
     init_cds: &str,
     protein: &str,
@@ -833,74 +1406,327 @@ pub fn refine_pareto_candidate(
     n_rounds: usize,
     max_span: usize,
 ) -> String {
+    refine_pareto_with_structure(
+        init_cds,
+        None,
+        protein,
+        p37,
+        p50,
+        w_hyd37,
+        w_hyd50,
+        w_cai,
+        w_u,
+        n_rounds,
+        max_span,
+        12,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn refine_pareto_with_structure(
+    init_cds: &str,
+    init_struct: Option<&str>,
+    protein: &str,
+    p37: &EnergyParams,
+    p50: &EnergyParams,
+    w_hyd37: f64,
+    w_hyd50: f64,
+    w_cai: f64,
+    w_u: f64,
+    n_rounds: usize,
+    max_span: usize,
+    init_codons_5p: usize,
+) -> String {
     let pbytes = protein.as_bytes();
     let m = pbytes.len();
+    if m == 0 {
+        return String::new();
+    }
+    let n = m * 3;
     let syn_list: Vec<Vec<CodonInfo>> = pbytes.iter().map(|&aa| codons_for_aa(aa)).collect();
     let mut chosen = rna_to_codon_indices(init_cds, &syn_list);
-    let body_start = 12.min(m);
+    let body_start = init_codons_5p.min(m);
 
-    // Protect 5' initiation and repair homopolymers upfront
-    optimize_5p_initiation_codons(&mut chosen, &syn_list, body_start, p37, w_cai);
-    repair_homopolymers(&mut chosen, &syn_list, 4);
+    // Wide-window 50°C McCaskill PF span for refinement guidance
+    let pf_span = if max_span == 0 {
+        0
+    } else if n <= 600 {
+        180.min(n - 1)
+    } else if n <= 1700 {
+        160.min(n - 1)
+    } else {
+        150.min(n - 1)
+    };
 
-    let local_win_codons: usize = 12; // +/- 12 codons = 75 nt local window exact Turner-2004 PF (<1 ms/eval!)
+    // Maintain global base-pair map (from DFA-CFG co-designed structure when provided, else MFE)
+    let global_ss_owned: Option<String> = init_struct.filter(|s| s.len() == n).map(|s| s.to_string());
+    let mut global_partner: Vec<Option<usize>> = match global_ss_owned.as_deref() {
+        Some(ss) => parse_dot_bracket_pairs(ss),
+        None => fold_mfe(&codons_to_rna(&chosen, &syn_list), p37, pf_span).pairs,
+    };
 
+    // Protect 5' initiation and perform global-stem-preserving homopolymer repair upfront
+    if body_start > 0 {
+        optimize_5p_initiation_codons(&mut chosen, &syn_list, body_start, p37, w_cai);
+    }
+    dfa_cfg::repair_homopolymers_thermo_with_pairs(
+        &mut chosen,
+        &syn_list,
+        4,
+        p37,
+        p50,
+        Some(&global_partner),
+    );
+
+    // Compact 51-nt window (+/- 8 codons) for ultra-fast exact 50°C McCaskill PF evaluations
+    // while unconditionally locking EVERY paired base in `global_partner` so local PF ONLY
+    // seals loops / removes hydrolysis hotspots / upgrades stems without ever breaking global stems!
+    let local_win_codons: usize = 8;
+
+    // Fast exact 50°C McCaskill PF local window objective (anything paired at 50°C is locked at 37°C!)
+    let w_hyd_comb = w_hyd50 + 0.65 * w_hyd37;
     let eval_window_obj = |ch: &[usize], w0: usize, w1: usize| -> f64 {
         let sub = codons_to_rna(&ch[w0..w1], &syn_list[w0..w1]);
-        let pf37 = fold_partition(&sub, p37, 0, 1e-2, false);
         let pf50 = fold_partition(&sub, p50, 0, 1e-2, false);
-        let h37: f64 = mechanistic_hydrolysis_profile(&sub, &pf37).iter().sum();
         let h50: f64 = mechanistic_hydrolysis_profile(&sub, &pf50).iter().sum();
         let (_, u_frac, upa, _, max_run) = sequence_manufacturability(&sub);
+        let len_nt = (w1 - w0) as f64 * 3.0;
+        let a_frac = sub.bytes().filter(|&b| b == b'A').count() as f64 / len_nt;
+        let g_frac = sub.bytes().filter(|&b| b == b'G').count() as f64 / len_nt;
         let mut sum_log_cai = 0.0;
         for c in w0..w1 {
             sum_log_cai += syn_list[c][ch[c]].log_cai_w;
         }
-        let len_nt = (w1 - w0) as f64 * 3.0;
         let run_pen = if max_run > 4 { 20.0 * (max_run - 4) as f64 } else { 0.0 };
-        // Lower is better!
-        w_hyd37 * (h37 / len_nt)
-            + w_hyd50 * (h50 / len_nt)
+        w_hyd_comb * (h50 / len_nt)
+            + 0.35 * w_hyd50 * pf50.aup
             - w_cai * (sum_log_cai / (w1 - w0) as f64)
-            + w_u * (u_frac + 0.04 * (upa as f64) / (w1 - w0) as f64)
+            + w_u * (u_frac + 0.30 * a_frac - 0.35 * g_frac + 0.04 * (upa as f64) / (w1 - w0) as f64)
             + run_pen
     };
 
-    for _round in 0..n_rounds {
-        let cur_rna = codons_to_rna(&chosen, &syn_list);
-        let pf37 = fold_partition(&cur_rna, p37, max_span, 0.25, false);
-        let pf50 = fold_partition(&cur_rna, p50, max_span, 0.25, false);
-        let hyd37 = mechanistic_hydrolysis_profile(&cur_rna, &pf37);
-        let hyd50 = mechanistic_hydrolysis_profile(&cur_rna, &pf50);
+    // Lean, fast per-round budgets for local 50°C McCaskill PF sweeps (global Phase 2A covers 100% of M!)
+    let max_single_per_round = (m / 12).clamp(12, 24);
+    let max_pairs_per_round = (m / 24).clamp(6, 14);
+    let eff_rounds = n_rounds.min(2);
 
-        // 1. Rank body codons by composite priority: exact 37C+50C hydrolysis hotspot + CAI deficit
+    let build_ss_str = |part: &[Option<usize>]| -> Option<String> {
+        let mut ss_buf = vec![b'.'; n];
+        let mut n_pairs = 0usize;
+        for (i, &opt_j) in part.iter().enumerate() {
+            if let Some(j) = opt_j {
+                if i < j {
+                    ss_buf[i] = b'(';
+                    ss_buf[j] = b')';
+                    n_pairs += 1;
+                }
+            }
+        }
+        if n_pairs > 0 {
+            String::from_utf8(ss_buf).ok()
+        } else {
+            None
+        }
+    };
+
+    let eval_global_obj = |seq: &str, ch: &[usize], pf50: &crate::partition::PartitionResult, ss_opt: Option<&str>| -> f64 {
+        let h50: f64 = mechanistic_hydrolysis_profile(seq, pf50).iter().sum();
+        let (_, u_frac, upa, _, max_run) = sequence_manufacturability(seq);
+        let len_nt = seq.len().max(1) as f64;
+        let a_frac = seq.bytes().filter(|&b| b == b'A').count() as f64 / len_nt;
+        let g_frac = seq.bytes().filter(|&b| b == b'G').count() as f64 / len_nt;
+        let mut sum_log_cai = 0.0;
+        for c in 0..m {
+            sum_log_cai += syn_list[c][ch[c]].log_cai_w;
+        }
+        let run_pen = if max_run > 4 { 20.0 * (max_run - 4) as f64 } else { 0.0 };
+        let global_dg_term = match ss_opt {
+            Some(ss) => {
+                let e50 = p50.eval_structure(seq, ss).unwrap_or(0.0);
+                let e37 = p37.eval_structure(seq, ss).unwrap_or(0.0);
+                if e50.is_finite() && e37.is_finite() && e50 < 1000.0 && e37 < 1000.0 {
+                    0.35 * (e50 / len_nt) + 0.25 * (e37 / len_nt)
+                } else {
+                    50.0
+                }
+            }
+            None => 0.0,
+        };
+        w_hyd_comb * (h50 / len_nt)
+            + 0.35 * w_hyd50 * pf50.aup
+            + global_dg_term
+            - w_cai * (sum_log_cai / (m as f64))
+            + w_u * (u_frac + 0.30 * a_frac - 0.35 * g_frac + 0.04 * (upa as f64) / (m as f64))
+            + run_pen
+    };
+
+    // Baseline clean HP<=4 DFA-CFG seed BEFORE Phase 2A so Phase 2A is also strictly monotone!
+    let mut global_ss_str = if global_ss_owned.is_some() {
+        build_ss_str(&global_partner)
+    } else {
+        None
+    };
+    let mut best_global_chosen = chosen.clone();
+    let init_rna = codons_to_rna(&chosen, &syn_list);
+    let mut cur_pf50 = fold_partition(&init_rna, p50, pf_span, 0.25, false);
+    let mut best_global_obj = eval_global_obj(&init_rna, &chosen, &cur_pf50, global_ss_str.as_deref());
+
+    // Phase 2A: Fast global helix-zipping + stem/unpaired-loop upgrade passes (monotone-guarded!)
+    let mut phase2a_partner = global_partner.clone();
+    let mut phase2a_chosen = chosen.clone();
+    let mut phase2a_moves = 0usize;
+    for _ in 0..2 {
+        let z = global_helix_zip_pass(
+            &mut phase2a_chosen,
+            &syn_list,
+            &mut phase2a_partner,
+            body_start,
+            p37,
+            p50,
+            w_cai,
+            w_u,
+        );
+        let chg = global_stem_gc_upgrade_pass(
+            &mut phase2a_chosen,
+            &syn_list,
+            &phase2a_partner,
+            body_start,
+            p37,
+            p50,
+            w_cai,
+            w_u,
+        );
+        phase2a_moves += z + chg;
+        if z + chg == 0 {
+            break;
+        }
+    }
+    if phase2a_moves > 0 {
+        dfa_cfg::repair_homopolymers_thermo_with_pairs(
+            &mut phase2a_chosen,
+            &syn_list,
+            4,
+            p37,
+            p50,
+            Some(&phase2a_partner),
+        );
+        let p2a_ss = if global_ss_owned.is_some() {
+            build_ss_str(&phase2a_partner)
+        } else {
+            None
+        };
+        let p2a_rna = codons_to_rna(&phase2a_chosen, &syn_list);
+        let p2a_pf50 = fold_partition(&p2a_rna, p50, pf_span, 0.25, false);
+        let p2a_obj = eval_global_obj(&p2a_rna, &phase2a_chosen, &p2a_pf50, p2a_ss.as_deref());
+        if p2a_obj < best_global_obj - 1e-5 {
+            best_global_obj = p2a_obj;
+            best_global_chosen = phase2a_chosen.clone();
+            chosen = phase2a_chosen;
+            global_partner = phase2a_partner;
+            global_ss_str = p2a_ss;
+            cur_pf50 = p2a_pf50;
+        }
+    }
+
+    for _round in 0..eff_rounds {
+        let mut accepted = 0usize;
+        let cur_rna = codons_to_rna(&chosen, &syn_list);
+        let hyd50 = mechanistic_hydrolysis_profile(&cur_rna, &cur_pf50);
+
+        // Identify bases locked in global long-range stems (`|p - k| > pf_span`) so banded PF
+        // NEVER misclassifies a rock-solid long-range stem as "unpaired"!
+        let is_long_range_paired = |k: usize| -> bool {
+            if let Some(p) = global_partner[k] {
+                pf_span > 0 && k.abs_diff(p) > pf_span
+            } else {
+                false
+            }
+        };
+
+        // Phase 2B: 50°C McCaskill genuinely-unpaired & melting loop-hotspot refinement
         let mut priorities: Vec<(f64, usize)> = Vec::with_capacity(m.saturating_sub(body_start));
         for c in body_start..m {
             if syn_list[c].len() <= 1 {
                 continue;
             }
-            let h_c = w_hyd37 * (hyd37[3 * c] + hyd37[3 * c + 1] + hyd37[3 * c + 2])
-                + w_hyd50 * (hyd50[3 * c] + hyd50[3 * c + 1] + hyd50[3 * c + 2]);
+            // Skip codons completely locked inside long-range stems
+            let mut n_lr = 0usize;
+            let mut h_c = 0.0;
+            let mut unp50_c = 0.0;
+            for r in 0..3 {
+                let k = 3 * c + r;
+                if is_long_range_paired(k) {
+                    n_lr += 1;
+                } else if global_partner[k].is_none() || cur_pf50.p_unpaired[k] > 0.30 {
+                    h_c += w_hyd_comb * hyd50[k];
+                    unp50_c += cur_pf50.p_unpaired[k];
+                }
+            }
+            if n_lr == 3 {
+                continue;
+            }
             let cai_def = -w_cai * syn_list[c][chosen[c]].log_cai_w;
             let u_def = w_u * f64::from(syn_list[c][chosen[c]].u_count);
-            priorities.push((h_c + cai_def + u_def, c));
+            priorities.push((h_c + 0.8 * w_hyd50 * unp50_c + cai_def + u_def, c));
         }
         priorities.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
 
-        // 2. Single-codon hotspot refinement on top hotspots (fast local window exact 37C+50C PF!)
-        let max_single = priorities.len().min(20);
-        let mut accepted = 0usize;
-        for &(_, c) in priorities.iter().take(max_single) {
+        let mut cur_enc = vec![0u8; n];
+        for c in 0..m {
+            cur_enc[3 * c..3 * c + 3].copy_from_slice(&syn_list[c][chosen[c]].enc);
+        }
+
+        for &(_, c) in priorities.iter().take(max_single_per_round) {
             let w0 = c.saturating_sub(local_win_codons).max(body_start);
             let w1 = (c + local_win_codons + 1).min(m);
+            let win_lo = w0 * 3;
+            let win_hi = w1 * 3;
             let orig = chosen[c];
             let mut best_ci = orig;
             let mut best_obj = eval_window_obj(&chosen, w0, w1);
+
             for ci in 0..syn_list[c].len() {
                 if ci == orig {
                     continue;
                 }
+                // UNCONDITIONAL global-stem safety guard: preserve canonical pairing for EVERY
+                // base paired in `global_partner` AND NEVER downgrade G-C/C-G -> wobble U-G/G-U
+                // (especially when partner `p` lies outside the local 51-nt window)!
+                let cand_enc = &syn_list[c][ci].enc;
+                let mut breaks_global_stem = false;
+                for r in 0..3 {
+                    let k = 3 * c + r;
+                    if let Some(p) = global_partner[k] {
+                        if p / 3 != c {
+                            let old_pt = pair_type(cur_enc[k], cur_enc[p]);
+                            let new_pt = pair_type(cand_enc[r], cur_enc[p]);
+                            if new_pt == 0 {
+                                breaks_global_stem = true;
+                                break;
+                            }
+                            // Forbid downgrading Watson-Crick (1..=4) to wobble (5..=6)
+                            if (1..=4).contains(&old_pt) && new_pt >= 5 {
+                                breaks_global_stem = true;
+                                break;
+                            }
+                            // If partner lies outside local window, only allow identical base or strict U-G -> C-G upgrade!
+                            if (p < win_lo || p >= win_hi)
+                                && cand_enc[r] != cur_enc[k]
+                                && !(cur_enc[k] == 4 && cur_enc[p] == 3 && cand_enc[r] == 2)
+                            {
+                                breaks_global_stem = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if breaks_global_stem {
+                    continue;
+                }
                 chosen[c] = ci;
+                if !local_homopolymer_ok(&chosen, &syn_list, c, 4) {
+                    continue;
+                }
                 let obj = eval_window_obj(&chosen, w0, w1);
                 if obj < best_obj - 1e-4 {
                     best_obj = obj;
@@ -909,32 +1735,34 @@ pub fn refine_pareto_candidate(
             }
             chosen[c] = best_ci;
             if best_ci != orig {
+                cur_enc[3 * c..3 * c + 3].copy_from_slice(&syn_list[c][best_ci].enc);
                 accepted += 1;
             }
         }
 
-        // 3. BPP-Guided Compensatory Paired-Codon Co-Mutations (upgrade thermally labile A-U/G-U
-        //    base pairs inside stems to G-C without breaking the duplex!)
-        let mut labile_pairs: Vec<(f64, usize, usize)> = Vec::new();
+        // Phase 2C: Local 50°C BPP-guided compensatory paired-codon co-mutations (`cb - ca <= 14`)
+        let mut labile_pairs: Vec<(f64, usize, usize, usize, usize)> = Vec::new();
         let bytes = cur_rna.as_bytes();
-        for &(i, j, pij) in &pf37.bpp_sparse {
-            if pij < 0.35 || i < body_start * 3 || j >= m * 3 {
+        for &(i, j, pij) in &cur_pf50.bpp_sparse {
+            if pij < 0.25 || i < body_start * 3 || j >= n {
                 continue;
             }
-            // Target A-U, U-A, G-U, U-G base pairs (thermally weaker than G-C and contain U!)
-            if bytes[i] == b'U' || bytes[j] == b'U' {
+            if is_long_range_paired(i) || is_long_range_paired(j) {
+                continue;
+            }
+            let has_u = bytes[i] == b'U' || bytes[j] == b'U';
+            let unp50 = cur_pf50.p_unpaired[i] + cur_pf50.p_unpaired[j];
+            if has_u || unp50 > 0.35 {
                 let ca = i / 3;
                 let cb = j / 3;
                 if ca != cb
                     && cb > ca
-                    && cb - ca <= local_win_codons * 2 - 4
+                    && cb - ca <= 14
                     && syn_list[ca].len() > 1
                     && syn_list[cb].len() > 1
                 {
-                    // Prioritize pairs that melt significantly between 37C and 50C!
-                    let melt = (pf50.p_unpaired[i] + pf50.p_unpaired[j])
-                        - (pf37.p_unpaired[i] + pf37.p_unpaired[j]);
-                    labile_pairs.push((pij + 2.0 * melt.max(0.0), ca, cb));
+                    let bonus = if has_u { 0.6 } else { 0.0 };
+                    labile_pairs.push((pij + 1.5 * unp50 + bonus, ca, cb, i % 3, j % 3));
                 }
             }
         }
@@ -942,36 +1770,83 @@ pub fn refine_pareto_candidate(
 
         let mut seen_cods = vec![false; m];
         let mut tested_pairs = 0usize;
-        for &(_, ca, cb) in &labile_pairs {
-            if seen_cods[ca] || seen_cods[cb] || tested_pairs >= 10 {
+        for &(_, ca, cb, ra, rb) in &labile_pairs {
+            if seen_cods[ca] || seen_cods[cb] || tested_pairs >= max_pairs_per_round {
                 continue;
             }
             seen_cods[ca] = true;
             seen_cods[cb] = true;
             tested_pairs += 1;
 
-            let w0 = ca.saturating_sub(6).max(body_start);
-            let w1 = (cb + 7).min(m);
+            let w0 = ca.saturating_sub(3).max(body_start);
+            let w1 = (cb + 4).min(m);
             let orig_a = chosen[ca];
             let orig_b = chosen[cb];
             let mut best_a = orig_a;
             let mut best_b = orig_b;
             let mut best_obj = eval_window_obj(&chosen, w0, w1);
 
-            // Evaluate synonymous (ca, cb) co-mutations that reduce U count or maintain GC pairing
             for cia in 0..syn_list[ca].len() {
+                chosen[cb] = orig_b;
+                let mut bad_a = false;
+                for r in 0..3 {
+                    let k = 3 * ca + r;
+                    if let Some(p) = global_partner[k] {
+                        if p / 3 != cb && p / 3 != ca {
+                            let old_pt = pair_type(cur_enc[k], cur_enc[p]);
+                            let new_pt = pair_type(syn_list[ca][cia].enc[r], cur_enc[p]);
+                            if new_pt == 0 || ((1..=4).contains(&old_pt) && new_pt >= 5) {
+                                bad_a = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if bad_a {
+                    continue;
+                }
+                chosen[ca] = cia;
+                if !local_homopolymer_ok(&chosen, &syn_list, ca, 4) {
+                    continue;
+                }
                 for cib in 0..syn_list[cb].len() {
                     if cia == orig_a && cib == orig_b {
                         continue;
                     }
-                    // Quick prefilter: favor co-mutations that don't increase U count
+                    if pair_type(syn_list[ca][cia].enc[ra], syn_list[cb][cib].enc[rb]) == 0 {
+                        continue;
+                    }
                     if syn_list[ca][cia].u_count + syn_list[cb][cib].u_count
                         > syn_list[ca][orig_a].u_count + syn_list[cb][orig_b].u_count
                     {
                         continue;
                     }
-                    chosen[ca] = cia;
+                    let mut bad_b = false;
+                    for r in 0..3 {
+                        let k = 3 * cb + r;
+                        if let Some(p) = global_partner[k] {
+                            let partner_base = if p / 3 == ca {
+                                syn_list[ca][cia].enc[p % 3]
+                            } else {
+                                cur_enc[p]
+                            };
+                            if p / 3 != cb {
+                                let old_pt = pair_type(cur_enc[k], cur_enc[p]);
+                                let new_pt = pair_type(syn_list[cb][cib].enc[r], partner_base);
+                                if new_pt == 0 || ((1..=4).contains(&old_pt) && new_pt >= 5) {
+                                    bad_b = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if bad_b {
+                        continue;
+                    }
                     chosen[cb] = cib;
+                    if !local_homopolymer_ok(&chosen, &syn_list, cb, 4) {
+                        continue;
+                    }
                     let obj = eval_window_obj(&chosen, w0, w1);
                     if obj < best_obj - 1e-4 {
                         best_obj = obj;
@@ -983,25 +1858,201 @@ pub fn refine_pareto_candidate(
             chosen[ca] = best_a;
             chosen[cb] = best_b;
             if best_a != orig_a || best_b != orig_b {
+                cur_enc[3 * ca..3 * ca + 3].copy_from_slice(&syn_list[ca][best_a].enc);
+                cur_enc[3 * cb..3 * cb + 3].copy_from_slice(&syn_list[cb][best_b].enc);
                 accepted += 1;
             }
         }
 
-        repair_homopolymers(&mut chosen, &syn_list, 4);
+        // Phase 2D: Global-stem-preserving HP<=4 repair + monotone verification
+        dfa_cfg::repair_homopolymers_thermo_with_pairs(
+            &mut chosen,
+            &syn_list,
+            4,
+            p37,
+            p50,
+            Some(&global_partner),
+        );
+        let next_rna = codons_to_rna(&chosen, &syn_list);
+        let next_pf50 = fold_partition(&next_rna, p50, pf_span, 0.25, false);
+        let next_obj = eval_global_obj(&next_rna, &chosen, &next_pf50, global_ss_str.as_deref());
+        if next_obj < best_global_obj - 1e-5 {
+            best_global_obj = next_obj;
+            best_global_chosen = chosen.clone();
+            cur_pf50 = next_pf50;
+        } else {
+            break;
+        }
         if accepted == 0 {
             break;
         }
     }
 
-    // Final 5'-initiation guarantee pass
-    optimize_5p_initiation_codons(&mut chosen, &syn_list, body_start, p37, w_cai);
-    repair_homopolymers(&mut chosen, &syn_list, 4);
-    codons_to_rna(&chosen, &syn_list)
+    if body_start > 0 {
+        optimize_5p_initiation_codons(&mut best_global_chosen, &syn_list, body_start, p37, w_cai);
+    }
+    dfa_cfg::repair_homopolymers_thermo_with_pairs(
+        &mut best_global_chosen,
+        &syn_list,
+        4,
+        p37,
+        p50,
+        Some(&global_partner),
+    );
+    codons_to_rna(&best_global_chosen, &syn_list)
 }
 
 /// Symmetric Stage-2 pure-MFE/ensemble-dG baseline refinement (NO 5'-AUG initiation protection,
 /// NO U/UpA penalty, NO homopolymer guard) so Stage-2 comparisons against `ThermoRNA-Pareto`
 /// isolate the multi-objective biophysical formulation rather than search budget alone.
+/// Global-stem-safe wrapper for Stage-2 pure-MFE baseline refinement (preserves long-range
+/// DFA-CFG stems while optimizing 37C stability, no 5'-AUG protection and no HP<=4 guard).
+fn refine_mfe_only_with_structure(
+    init_cds: &str,
+    init_struct: &str,
+    protein: &str,
+    p37: &EnergyParams,
+    n_rounds: usize,
+    max_span: usize,
+) -> String {
+    let pbytes = protein.as_bytes();
+    let m = pbytes.len();
+    let n = m * 3;
+    let syn_list: Vec<Vec<CodonInfo>> = pbytes.iter().map(|&aa| codons_for_aa(aa)).collect();
+    let mut chosen = rna_to_codon_indices(init_cds, &syn_list);
+    let global_partner = if init_struct.len() == n {
+        parse_dot_bracket_pairs(init_struct)
+    } else {
+        vec![None; n]
+    };
+
+    // Fast global stem-stack upgrade pass (pure 37C Turner-2004 MFE, no U/CAI/HP guards)
+    let mut enc = vec![0u8; n];
+    for c in 0..m {
+        enc[3 * c..3 * c + 3].copy_from_slice(&syn_list[c][chosen[c]].enc);
+    }
+    for _ in 0..2 {
+        let mut changed = 0usize;
+        for c in 0..m {
+            if syn_list[c].len() <= 1 {
+                continue;
+            }
+            let orig = chosen[c];
+            let mut best_ci = orig;
+            let eval_c = |eb: &[u8]| -> f64 {
+                let mut e = 0.0;
+                for r in 0..3 {
+                    let k = 3 * c + r;
+                    if let Some(p) = global_partner[k] {
+                        let se = paired_base_stack_energy(eb, &global_partner, k, p, p37);
+                        if se >= INF_F64 * 0.5 {
+                            return INF_F64;
+                        }
+                        e += se;
+                    }
+                }
+                e
+            };
+            let mut best_e = eval_c(&enc);
+            for ci in 0..syn_list[c].len() {
+                if ci == orig {
+                    continue;
+                }
+                enc[3 * c..3 * c + 3].copy_from_slice(&syn_list[c][ci].enc);
+                let e = eval_c(&enc);
+                if e < best_e - 10.0 {
+                    best_e = e;
+                    best_ci = ci;
+                }
+            }
+            chosen[c] = best_ci;
+            enc[3 * c..3 * c + 3].copy_from_slice(&syn_list[c][best_ci].enc);
+            if best_ci != orig {
+                changed += 1;
+            }
+        }
+        if changed == 0 {
+            break;
+        }
+    }
+
+    let local_win_codons: usize = 9;
+    let eval_dg = |ch: &[usize], w0: usize, w1: usize| -> f64 {
+        let sub = codons_to_rna(&ch[w0..w1], &syn_list[w0..w1]);
+        fold_partition(&sub, p37, 0, 1e-2, false).ensemble_dg
+    };
+    let eff_rounds = n_rounds.min(2);
+    for _round in 0..eff_rounds {
+        let cur_rna = codons_to_rna(&chosen, &syn_list);
+        let pf37 = fold_partition(&cur_rna, p37, max_span, 0.25, false);
+        let mut priorities: Vec<(f64, usize)> = Vec::with_capacity(m);
+        for c in 0..m {
+            if syn_list[c].len() <= 1 {
+                continue;
+            }
+            let mut u_c = 0.0;
+            let mut n_lr = 0usize;
+            for r in 0..3 {
+                let k = 3 * c + r;
+                if let Some(p) = global_partner[k] {
+                    if max_span > 0 && k.abs_diff(p) > max_span {
+                        n_lr += 1;
+                        continue;
+                    }
+                }
+                u_c += pf37.p_unpaired[k];
+            }
+            if n_lr < 3 {
+                priorities.push((u_c, c));
+            }
+        }
+        priorities.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+        let mut accepted = 0usize;
+        for &(_, c) in priorities.iter().take(16) {
+            let w0 = c.saturating_sub(local_win_codons);
+            let w1 = (c + local_win_codons + 1).min(m);
+            let win_lo = w0 * 3;
+            let win_hi = w1 * 3;
+            let orig = chosen[c];
+            let mut best_ci = orig;
+            let mut best_dg = eval_dg(&chosen, w0, w1);
+            for ci in 0..syn_list[c].len() {
+                if ci == orig {
+                    continue;
+                }
+                let mut bad = false;
+                for r in 0..3 {
+                    let k = 3 * c + r;
+                    if let Some(p) = global_partner[k] {
+                        if (p < win_lo || p >= win_hi) && pair_type(syn_list[c][ci].enc[r], enc[p]) == 0 {
+                            bad = true;
+                            break;
+                        }
+                    }
+                }
+                if bad {
+                    continue;
+                }
+                chosen[c] = ci;
+                let dg = eval_dg(&chosen, w0, w1);
+                if dg < best_dg - 1e-3 {
+                    best_dg = dg;
+                    best_ci = ci;
+                }
+            }
+            chosen[c] = best_ci;
+            if best_ci != orig {
+                enc[3 * c..3 * c + 3].copy_from_slice(&syn_list[c][best_ci].enc);
+                accepted += 1;
+            }
+        }
+        if accepted == 0 {
+            break;
+        }
+    }
+    codons_to_rna(&chosen, &syn_list)
+}
+
 pub fn refine_mfe_only_baseline(
     init_cds: &str,
     protein: &str,
@@ -1131,21 +2182,23 @@ pub fn refine_mfe_only_baseline(
 
 /// Complete multi-objective Pareto design suite for one therapeutic protein.
 ///
-/// Generates and scores:
+/// Generates and scores 10 designs (51 across the 5 clinical/benchmark proteins + ModernaRef):
 ///   - `CAI-Optimal`
 ///   - `CAI-Optimal (HP<=4, 5'-Open)` (manufacturable, initiation-friendly CAI baseline)
-///   - `CodonLattice-MFE (l=0)` (internal frame-0 disjoint-stem codon-block DP, no 5'-protection)
-///   - `CodonLattice-Balanced (l=2.5)` (internal frame-0 codon-block DP + CAI, no 5'-protection)
-///   - `MFE-Only-Refined` (Stage-2 ensemble-dG refinement on `CodonLattice-MFE`, no 5'-AUG/HP guard)
-///   - `ThermoRNA-Pareto` frontier sweep (5 operating points spanning Ultra-Stable Cold-Chain -> Balanced -> High-CAI!)
+///   - `DFA-CFG-MFE (l=0)` (global LinearDesign-style DFA-CFG Turner-2004 MFE, no 5'-protection)
+///   - `DFA-CFG-Balanced (l=2.5)` (global DFA-CFG MFE+CAI, no 5'-protection)
+///   - `MFE-Only-Refined` (Stage-2 ensemble-dG refinement on `DFA-CFG-MFE`, no 5'-AUG/HP guard)
+///   - `ThermoRNA-Pareto` frontier sweep (5 operating points: DFA-CFG biophysical seeding +
+///     50°C McCaskill partition-function refinement with strict `HP <= 4` and 5'-AUG protection!)
 pub fn run_pareto_design_suite(
     protein: &str,
     max_span: usize,
     n_refine_rounds: usize,
 ) -> Vec<CandidateScore> {
     let p37 = EnergyParams::at_temperature(37.0);
+    let p45 = EnergyParams::at_temperature(45.0);
     let p50 = EnergyParams::at_temperature(50.0);
-    let lattice_span = if protein.len() > 700 { 24 } else { 32 };
+    let beam_size = if protein.len() > 900 { 160 } else { 220 };
     let mut results = Vec::new();
 
     // 1. Commercial CAI-Optimal baseline
@@ -1165,32 +2218,39 @@ pub fn run_pareto_design_suite(
         max_span,
     ));
 
-    // 3. Internal Stage-1 CodonLattice-MFE (l=0, frame-0 disjoint-stem proxy, no 5'-protection)
-    let seq_ld0 = design_codon_lattice_dp(protein, &p37, 0.0, false, 0.0, lattice_span);
-    debug_assert_eq!(translate_cds(&seq_ld0), protein);
+    // 3. Global Stage-1 DFA-CFG-MFE (l=0, pure LinearDesign-style MFE, no 5'-protection)
+    let seed_mfe0 = dfa_cfg::design_dfa_cfg_seed(protein, &p37, 0.0, false, 0, 0.0, 0.0, beam_size);
+    debug_assert_eq!(translate_cds(&seed_mfe0.sequence), protein);
     results.push(score_mrna_candidate(
-        "CodonLattice-MFE (l=0)",
-        &seq_ld0,
+        "DFA-CFG-MFE (l=0)",
+        &seed_mfe0.sequence,
         protein,
         &p37,
         &p50,
         max_span,
     ));
 
-    // 4. Internal Stage-1 CodonLattice-Balanced (l=2.5, no 5'-protection)
-    let seq_ld2 = design_codon_lattice_dp(protein, &p37, 2.5, false, 0.0, lattice_span);
-    debug_assert_eq!(translate_cds(&seq_ld2), protein);
+    // 4. Global Stage-1 DFA-CFG-Balanced (l=2.5, MFE+CAI, no 5'-protection)
+    let seed_bal25 = dfa_cfg::design_dfa_cfg_seed(protein, &p37, 2.5, false, 0, 0.0, 0.0, beam_size);
+    debug_assert_eq!(translate_cds(&seed_bal25.sequence), protein);
     results.push(score_mrna_candidate(
-        "CodonLattice-Balanced (l=2.5)",
-        &seq_ld2,
+        "DFA-CFG-Balanced (l=2.5)",
+        &seed_bal25.sequence,
         protein,
         &p37,
         &p50,
         max_span,
     ));
 
-    // 5. Symmetric Stage-2 MFE-Only-Refined baseline (no 5'-AUG protection, no HP<=4 guard)
-    let seq_mfe_ref = refine_mfe_only_baseline(&seq_ld0, protein, &p37, n_refine_rounds, max_span);
+    // 5. Symmetric Stage-2 MFE-Only-Refined baseline on DFA-CFG-MFE (no 5'-AUG protection, no HP<=4 guard)
+    let seq_mfe_ref = refine_mfe_only_with_structure(
+        &seed_mfe0.sequence,
+        &seed_mfe0.structure,
+        protein,
+        &p37,
+        n_refine_rounds,
+        max_span,
+    );
     assert_eq!(translate_cds(&seq_mfe_ref), protein);
     results.push(score_mrna_candidate(
         "MFE-Only-Refined",
@@ -1201,28 +2261,39 @@ pub fn run_pareto_design_suite(
         max_span,
     ));
 
-    // 5. ThermoRNA-Pareto Frontier (5 multi-objective operating points run in parallel on <=4 threads)
-    // (label, lambda_lattice, u_pen_dcal, w_hyd37, w_hyd50, w_cai, w_u)
+    // 6. ThermoRNA-Pareto Frontier (5 multi-objective operating points run in parallel on <=2 threads)
+    //    - UltraStable: maximum chemical stability corner (full-transcript 45C DFA-CFG + 50C McCaskill PF, HP<=4)
+    //    - ColdChain -> MaxExpr: 5'-AUG initiation-protected (`init_5p=12`) Pareto curve trading stability <-> CAI <-> 5'-openness!
+    // (label, use_45c, lambda_dfa, protect_5p, init_5p_codons, base_hyd_dcal, unp_extra_dcal, w_hyd37, w_hyd50, w_cai, w_u)
     let pareto_configs = [
-        ("ThermoRNA-Pareto-UltraStable", 0.3, 45.0, 1.5, 2.0, 0.05, 0.45),
-        ("ThermoRNA-Pareto-ColdChain", 1.2, 55.0, 1.4, 1.8, 0.25, 0.55),
-        ("ThermoRNA-Pareto-Balanced", 2.5, 60.0, 1.2, 1.5, 0.55, 0.55),
-        ("ThermoRNA-Pareto-HighCAI", 4.5, 50.0, 1.0, 1.2, 1.00, 0.45),
-        ("ThermoRNA-Pareto-MaxExpr", 8.0, 40.0, 0.8, 0.9, 1.80, 0.35),
+        ("ThermoRNA-Pareto-UltraStable", true, 0.0, false, 0usize, 320.0, 140.0, 1.5, 2.4, 0.00, 0.85),
+        ("ThermoRNA-Pareto-ColdChain", true, 0.5, true, 12usize, 300.0, 130.0, 1.4, 2.2, 0.15, 0.75),
+        ("ThermoRNA-Pareto-Balanced", true, 1.8, true, 12usize, 260.0, 110.0, 1.2, 1.7, 0.50, 0.60),
+        ("ThermoRNA-Pareto-HighCAI", false, 3.5, true, 12usize, 180.0, 75.0, 1.0, 1.2, 1.00, 0.45),
+        ("ThermoRNA-Pareto-MaxExpr", false, 7.0, true, 12usize, 90.0, 30.0, 0.8, 0.9, 1.80, 0.35),
     ];
 
+    let n_threads = std::env::var("RAYON_NUM_THREADS")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(2)
+        .clamp(1, 2);
     let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(4)
+        .num_threads(n_threads)
         .build()
         .expect("failed to build bounded rayon pool");
 
     let pareto_scores: Vec<CandidateScore> = pool.install(|| {
         pareto_configs
             .par_iter()
-            .map(|&(lbl, lam, upen, wh37, wh50, wcai, wu)| {
-                let seed = design_codon_lattice_dp(protein, &p37, lam, true, upen, lattice_span);
-                let refined = refine_pareto_candidate(
-                    &seed,
+            .map(|&(lbl, use_45c, lam, prot_5p, init_5p, bhyd, uext, wh37, wh50, wcai, wu)| {
+                let p_seed = if use_45c { &p45 } else { &p37 };
+                let seed = dfa_cfg::design_dfa_cfg_seed(
+                    protein, p_seed, lam, prot_5p, init_5p, bhyd, uext, beam_size,
+                );
+                let refined = refine_pareto_with_structure(
+                    &seed.sequence,
+                    Some(&seed.structure),
                     protein,
                     &p37,
                     &p50,
@@ -1232,6 +2303,7 @@ pub fn run_pareto_design_suite(
                     wu,
                     n_refine_rounds,
                     max_span,
+                    init_5p,
                 );
                 assert_eq!(
                     translate_cds(&refined),

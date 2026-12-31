@@ -38,7 +38,8 @@ def assign_bprna_loop_types(dbn: str) -> str:
     while "u" in loops:
         s = "".join(loops)
         m = re.search(r"u+", s)
-        assert m is not None
+        if m is None:
+            raise AssertionError("Expected unpaired nucleotide run while assigning bpRNA loop types")
         start, end = m.start(), m.end()
         n_open = dbn[:start].count("(") - dbn[:start].count(")")
         if n_open == 0:
@@ -78,7 +79,8 @@ def load_degscore21_coeffs(raw_dir: Path = RAW_DATA_DIR) -> np.ndarray:
             continue
         vals.append(float(line.split(",")[1].strip()))
     arr = np.asarray(vals, dtype=np.float64)
-    assert arr.shape == (250,), f"Expected 250 DegScore coeffs, got {arr.shape}"
+    if arr.shape != (250,):
+        raise AssertionError(f"Expected 250 DegScore coeffs, got {arr.shape}")
     return arr
 
 
@@ -312,3 +314,34 @@ def build_pair_tensors(
     pair_feat[:, :, 5] = np.clip(dist / 32.0, -1.0, 1.0)
     pair_feat[:, :, 6] = np.exp(-np.abs(dist) / 8.0)
     return bpp, pair_feat
+
+
+def build_local_assay_features(
+    seq: str, thermo: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Build local assay-chemistry features and biophysical gauge-orthogonality indices.
+
+    Returns:
+      - `dinuc3`: (L,) int64 index in 0..15 for 3'-dinucleotide `(b_i, b_{i+1})`
+      - `dinuc5`: (L,) int64 index in 0..15 for 5'-dinucleotide `(b_{i-1}, b_i)`
+      - `loop5_37`: (L, 5) float32 unpaired 37C loop probabilities `(ext, hp, bulge, int, ml)`
+      - `lag_diff_50`: (L,) float32 antisymmetric neighbor contrast `p_unp50[i+1] - p_unp50[i-1]`
+      - `local_chem`: (L, 77) float32 strictly local assay-chemistry vector
+        `[base(4), dinuc3/5(32), states_37(7), p_unp_next(3), p_unp_prev(3), base x states_37(28)]`
+    """
+    seq = seq.upper().replace("T", "U")
+    n = len(seq)
+    one_hot, dinuc = encode_sequence_chemistry(seq)
+    b_idx = [BASE_TO_IDX.get(c, 0) for c in seq]
+    dinuc3 = np.array([b_idx[j] * 4 + (b_idx[j + 1] if j + 1 < n else 0) for j in range(n)], dtype=np.int64)
+    dinuc5 = np.array([(b_idx[j - 1] if j > 0 else 0) * 4 + b_idx[j] for j in range(n)], dtype=np.int64)
+    states_37 = thermo[:, 13:20]  # ext, hp, bulge, int, ml, deep, close at 37C
+    p_next = np.zeros((n, 3), dtype=np.float32)
+    p_prev = np.zeros((n, 3), dtype=np.float32)
+    if n > 1:
+        p_next[:-1, :] = thermo[1:, [0, 12, 24]]
+        p_prev[1:, :] = thermo[:-1, [0, 12, 24]]
+    lag_diff_50 = (p_next[:, 2] - p_prev[:, 2]).astype(np.float32)
+    base_x_s37 = (one_hot[:, :, None] * states_37[:, None, :]).reshape(n, 28)
+    local_chem = np.concatenate([one_hot, dinuc, states_37, p_next, p_prev, base_x_s37], axis=1).astype(np.float32)
+    return dinuc3, dinuc5, thermo[:, 13:18].astype(np.float32), lag_diff_50, local_chem

@@ -24,7 +24,7 @@ mod py_bindings {
         refine_mfe_only_baseline, refine_pareto_candidate, run_pareto_design_suite,
         score_mrna_candidate, translate_cds, CandidateScore,
     };
-    use crate::energy::EnergyParams;
+    use crate::energy::{Chemistry, EnergyParams};
     use crate::hydrolysis::{
         extract_batch_multitemp, mechanistic_hydrolysis_profile, NUM_THERMO_FEATURES,
     };
@@ -58,25 +58,36 @@ mod py_bindings {
         Ok(d)
     }
 
+    fn parse_chemistry(chemistry: &str) -> PyResult<Chemistry> {
+        Chemistry::from_str_opt(chemistry).map_err(pyo3::exceptions::PyValueError::new_err)
+    }
+
     #[pyfunction]
-    #[pyo3(signature = (seq, structure, temp_c=37.0))]
-    fn eval_structure(seq: &str, structure: &str, temp_c: f64) -> PyResult<f64> {
-        let params = EnergyParams::at_temperature(temp_c);
+    #[pyo3(signature = (seq, structure, temp_c=37.0, chemistry="canonical"))]
+    fn eval_structure(seq: &str, structure: &str, temp_c: f64, chemistry: &str) -> PyResult<f64> {
+        let chem = parse_chemistry(chemistry)?;
+        let params = EnergyParams::at_temperature_with_chemistry(temp_c, chem);
         params
             .eval_structure(seq, structure)
             .map_err(pyo3::exceptions::PyValueError::new_err)
     }
 
     #[pyfunction]
-    #[pyo3(signature = (seq, temp_c=37.0, max_span=0))]
-    fn fold_mfe_py(seq: &str, temp_c: f64, max_span: usize) -> PyResult<(String, f64)> {
-        let params = EnergyParams::at_temperature(temp_c);
+    #[pyo3(signature = (seq, temp_c=37.0, max_span=0, chemistry="canonical"))]
+    fn fold_mfe_py(
+        seq: &str,
+        temp_c: f64,
+        max_span: usize,
+        chemistry: &str,
+    ) -> PyResult<(String, f64)> {
+        let chem = parse_chemistry(chemistry)?;
+        let params = EnergyParams::at_temperature_with_chemistry(temp_c, chem);
         let res = fold_mfe(seq, &params, max_span);
         Ok((res.structure, res.mfe_dg))
     }
 
     #[pyfunction]
-    #[pyo3(signature = (seq, temp_c=37.0, max_span=0, bpp_cutoff=1e-4, compute_mfe=true))]
+    #[pyo3(signature = (seq, temp_c=37.0, max_span=0, bpp_cutoff=1e-4, compute_mfe=true, chemistry="canonical"))]
     fn fold_partition_py<'py>(
         py: Python<'py>,
         seq: &str,
@@ -84,11 +95,14 @@ mod py_bindings {
         max_span: usize,
         bpp_cutoff: f64,
         compute_mfe: bool,
+        chemistry: &str,
     ) -> PyResult<Bound<'py, PyDict>> {
-        let params = EnergyParams::at_temperature(temp_c);
+        let chem = parse_chemistry(chemistry)?;
+        let params = EnergyParams::at_temperature_with_chemistry(temp_c, chem);
         let res = fold_partition(seq, &params, max_span, bpp_cutoff, compute_mfe);
         let hyd = mechanistic_hydrolysis_profile(seq, &res);
         let d = PyDict::new(py);
+        d.set_item("chemistry", chem.as_str())?;
         d.set_item("length", res.length)?;
         d.set_item("temp_c", res.temp_c)?;
         d.set_item("max_span", res.max_span)?;
@@ -172,17 +186,19 @@ mod py_bindings {
     }
 
     #[pyfunction]
-    #[pyo3(signature = (label, cds, protein, max_span=150))]
+    #[pyo3(signature = (label, cds, protein, max_span=150, chemistry="canonical"))]
     fn score_mrna_candidate_py<'py>(
         py: Python<'py>,
         label: &str,
         cds: &str,
         protein: &str,
         max_span: usize,
+        chemistry: &str,
     ) -> PyResult<Bound<'py, PyDict>> {
+        let chem = parse_chemistry(chemistry)?;
         let c = py.allow_threads(|| {
-            let p37 = EnergyParams::at_temperature(37.0);
-            let p50 = EnergyParams::at_temperature(50.0);
+            let p37 = EnergyParams::at_temperature_with_chemistry(37.0, chem);
+            let p50 = EnergyParams::at_temperature_with_chemistry(50.0, chem);
             score_mrna_candidate(label, cds, protein, &p37, &p50, max_span)
         });
         candidate_to_pydict(py, c)
@@ -235,6 +251,32 @@ mod py_bindings {
     }
 
     #[pyfunction]
+    #[pyo3(signature = (protein, lambda_cai=0.0, protect_5p=true, base_hyd_dcal=320.0, unp_extra_dcal=140.0, beam_size=180, temp_c=45.0))]
+    fn design_dfa_cfg_dp_py(
+        py: Python<'_>,
+        protein: &str,
+        lambda_cai: f64,
+        protect_5p: bool,
+        base_hyd_dcal: f64,
+        unp_extra_dcal: f64,
+        beam_size: usize,
+        temp_c: f64,
+    ) -> String {
+        py.allow_threads(|| {
+            let params = EnergyParams::at_temperature(temp_c);
+            crate::designer::dfa_cfg::design_dfa_cfg_dp(
+                protein,
+                &params,
+                lambda_cai,
+                protect_5p,
+                base_hyd_dcal,
+                unp_extra_dcal,
+                beam_size,
+            )
+        })
+    }
+
+    #[pyfunction]
     #[pyo3(signature = (init_cds, protein, w_hyd37=1.2, w_hyd50=1.5, w_cai=0.5, w_u=0.5, n_rounds=3, max_span=150))]
     fn refine_pareto_candidate_py(
         init_cds: &str,
@@ -267,6 +309,7 @@ mod py_bindings {
         m.add_function(wrap_pyfunction!(design_cai_optimal_py, m)?)?;
         m.add_function(wrap_pyfunction!(design_cai_5p_open_hp4_py, m)?)?;
         m.add_function(wrap_pyfunction!(design_codon_lattice_dp_py, m)?)?;
+        m.add_function(wrap_pyfunction!(design_dfa_cfg_dp_py, m)?)?;
         m.add_function(wrap_pyfunction!(refine_mfe_only_baseline_py, m)?)?;
         m.add_function(wrap_pyfunction!(refine_pareto_candidate_py, m)?)?;
         Ok(())

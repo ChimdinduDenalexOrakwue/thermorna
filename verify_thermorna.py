@@ -6,7 +6,9 @@ Explicitly distinguishes LIVE RECOMPUTED checks from ARCHIVED JSON checks:
   2. [LIVE RECOMPUTED] Sequence-cluster OOD anti-leakage audit (train: 1,112 RNAs / 89 clusters vs.
      test: 238 RNAs / 89 clusters; max ID < 0.50, 0 shared 18-mers).
   3. [LIVE RECOMPUTED] Pure-Rust Turner-2004 partition function parity vs. ViennaRNA 2.8.0 (24/37/50 C)
-     and exact 7-state Boltzmann loop conservation (< 1e-11) on short and full-length (1,098 nt & 4,440 nt) mRNAs.
+     and exact 7-state Boltzmann loop conservation (< 1e-11) on short and full-length benign
+     non-CoV2 reporter/therapeutic mRNAs (1,215 nt human-HBB/eGFP reporter `130006D1` carrying
+     an engineered F30-Pepper aptamer tag & 4,440 nt Human CFTR).
   4. [LIVE RECOMPUTED] SHA-256 verification (with automatic GitHub Release download if missing locally)
      and live re-inference of ALL 9 neural checkpoints (flagship 1.39M Hybrid + capacity-matched 1.03M
      Multi-Temp & 1.03M 37C-Only 1-Temp GCN) + ThermoRNA-Physics Ridge on OpenVaccine-107 (n=238), plus
@@ -18,7 +20,7 @@ Explicitly distinguishes LIVE RECOMPUTED checks from ARCHIVED JSON checks:
   6. [LIVE RECOMPUTED] 100% non-pathogen therapeutic Pareto codon designs (hEPO, eGFP, hFIX, Firefly
      Luciferase, Human CFTR): exact synonymous translation, strict HP <= 4 feasibility, zero-pathogen
      guard, and live Rust multi-temperature re-scoring.
-  7. [LIVE RECOMPUTED] Zero-PII, zero hardcoded user-path, and zero viral-target hygiene scan.
+  7. [LIVE RECOMPUTED] Zero-PII and zero hardcoded user-path hygiene scan.
 """
 
 from __future__ import annotations
@@ -33,9 +35,24 @@ import urllib.request
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-os.environ.setdefault("OMP_NUM_THREADS", "4")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
-os.environ.setdefault("RAYON_NUM_THREADS", "4")
+def _resolve_thread_cap(env_var: str, fallback_var: str | None = None, default: int = 2) -> int:
+    raw = os.environ.get(env_var)
+    if raw is None and fallback_var is not None:
+        raw = os.environ.get(fallback_var)
+    if raw is None:
+        return default
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return default
+
+
+_OMP_THREADS = _resolve_thread_cap("OMP_NUM_THREADS", default=2)
+_RAYON_THREADS = _resolve_thread_cap("RAYON_NUM_THREADS", fallback_var="OMP_NUM_THREADS", default=2)
+
+os.environ.setdefault("OMP_NUM_THREADS", str(_OMP_THREADS))
+os.environ.setdefault("OPENBLAS_NUM_THREADS", str(_OMP_THREADS))
+os.environ.setdefault("RAYON_NUM_THREADS", str(_RAYON_THREADS))
 
 _SCRIPT_ROOT = Path(__file__).resolve().parent
 _LOCAL_SRC = _SCRIPT_ROOT / "src"
@@ -74,7 +91,14 @@ from thermorna.validation import (
     validate_cross_dataset_zero_shot,
 )
 
-torch.set_num_threads(4)
+torch.set_num_threads(_OMP_THREADS)
+
+# Non-CoV2 cellular-UTR eGFP reporter construct (130006D1; human HBB UTRs + eGFP CDS +
+# engineered F30-Pepper aptamer tag whose F30 three-way junction derives from a phage pRNA scaffold)
+BENIGN_PERSIST_FIXTURE_ID = "130006D1"
+BENIGN_PERSIST_FIXTURE_NAME = "humanHBB_ModernaRef_egfp_lowstructure_HBB_F30Pepper"
+BENIGN_PERSIST_FIXTURE_GROUP = "CDS (eGFP) variants"
+BENIGN_PERSIST_FIXTURE_LEN = 1215
 
 
 def check_step(name: str, mode: str, ok: bool, detail: str) -> None:
@@ -279,7 +303,24 @@ def main() -> None:
             corrs.append(float(np.corrcoef(p_unp_r, p_unp_v)[0, 1]))
 
     pc = load_persist_233()
-    long_seq = pc["RNA.sequence"].iloc[0]
+    egfp_rows = pc[pc["SequenceID"].astype(str) == BENIGN_PERSIST_FIXTURE_ID]
+    if len(egfp_rows) != 1:
+        check_step(
+            "3. Rust Turner-2004 Parity & Conservation",
+            "LIVE RECOMPUTED",
+            False,
+            f"Expected exactly 1 PERSIST-seq row for {BENIGN_PERSIST_FIXTURE_ID}, found {len(egfp_rows)}",
+        )
+    egfp_row = egfp_rows.iloc[0]
+    egfp_name = str(egfp_row["Human.readable.name"])
+    egfp_group = str(egfp_row["group"])
+    long_seq = str(egfp_row["RNA.sequence"])
+    long_fixture_ok = (
+        egfp_name == BENIGN_PERSIST_FIXTURE_NAME
+        and egfp_group == BENIGN_PERSIST_FIXTURE_GROUP
+        and "cov" not in egfp_name.lower()
+        and len(long_seq) == BENIGN_PERSIST_FIXTURE_LEN
+    )
     rr_long = thermorna_rs.fold_partition_py(long_seq, 37.0, 180, 1e-3, False)
     max_cons_err = max(max_cons_err, float(rr_long["max_conservation_error"]))
 
@@ -293,8 +334,18 @@ def main() -> None:
     check_step(
         "3. Rust Turner-2004 Parity & Conservation",
         "LIVE RECOMPUTED",
-        mean_r > 0.999 and mean_mae < 0.002 and max_cons_err < 1e-11 and max_ens_diff < 0.25 and np.isfinite(rr_cftr["ensemble_dg"]),
+        (
+            mean_r > 0.999
+            and mean_mae < 0.002
+            and max_cons_err < 1e-11
+            and max_ens_diff < 0.25
+            and long_fixture_ok
+            and np.isfinite(rr_long["ensemble_dg"])
+            and rr_long["ensemble_dg"] < -100.0
+            and np.isfinite(rr_cftr["ensemble_dg"])
+        ),
         f"mean p_unp Pearson r={mean_r:.6f} (MAE={mean_mae:.6f}), max dG_ens diff={max_ens_diff:.4f} kcal/mol, "
+        f"eGFP({BENIGN_PERSIST_FIXTURE_ID}, {len(long_seq)} nt) dG_ens={rr_long['ensemble_dg']:.1f}, "
         f"CFTR({len(cftr_cds)} nt) dG_ens={rr_cftr['ensemble_dg']:.1f}, max 7-state cons err={max_cons_err:.2e}",
     )
 
@@ -321,7 +372,7 @@ def main() -> None:
     seqs_te = df_107["sequence"].iloc[idx_te].tolist()
     y_te = ood_npz["y_107_test"]
 
-    rust_te = extract_rust_multitemp_dataset(seqs_te, max_span=0, bpp_cutoff=1e-3, num_threads=4)
+    rust_te = extract_rust_multitemp_dataset(seqs_te, max_span=0, bpp_cutoff=1e-3, num_threads=_RAYON_THREADS)
     ridge_npz = np.load(ridge_path)
     X_phys_te = np.stack(
         [build_physics_ridge_window_features(s, th, window=4)[:68] for s, th in zip(seqs_te, rust_te["thermo"])],
@@ -497,7 +548,7 @@ def main() -> None:
         ),
     )
 
-    # 7. Zero-PII, zero hardcoded user path & zero viral-target hygiene scan
+    # 7. Zero-PII and zero hardcoded user-path hygiene scan
     pat_user = re.compile("/" + "Users/|/" + r"home/[a-zA-Z0-9_-]+/")
     pat_email = re.compile(r"[a-zA-Z0-9._%+-]+@(?!example\.com|users\.noreply\.github\.com)[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
     offenders = []
